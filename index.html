@@ -92,7 +92,7 @@ dialog .r{display:flex;gap:8px;justify-content:flex-end}
 /* [id, label, path, needs, icon] */
 const MODS=[
  {id:'home',icon:'◈',name:'Home',sub:[['todo','To-do','modules/todo/index.html','llm, storage','✓'],['cal','Calendar','modules/calendar/index.html','llm, storage','▦']]},
- {id:'rp',icon:'✦',name:'RP card creation',sub:[['focusink','Card maker','modules/focusink/index.html','storage','✎'],['archetype','CSS author notes','modules/archetype/index.html','storage','◧'],['cardsmith','Card designer','modules/cardsmith/index.html','storage','▣'],['org','Organization','modules/organization/index.html','storage, image host','❏']]},
+ {id:'rp',icon:'✦',name:'RP card creation',sub:[['focusink','Card maker','modules/cardmaker/index.html','storage','✎'],['archetype','CSS author notes','modules/archetype/index.html','storage','◧'],['cardsmith','Card designer','modules/cardsmith/index.html','storage','▣'],['org','Organization','modules/organization/index.html','storage, image host','❏']]},
  {id:'stocks',icon:'▲',name:'Stock market',sub:[['invest','Current investments','modules/stocks/index.html','market data','◭'],['news','News','modules/stocks/news.html','market data, llm','≣']]}
 ];
 const $=s=>document.querySelector(s);
@@ -151,7 +151,7 @@ async function open(id){
 addEventListener('message',async e=>{const d=e.data;if(!d||!d.hub)return;
  if(d.hub==='confirm'){const ok=await ask(d.title,d.detail,d.yes);e.source.postMessage({hub:'confirm-result',id:d.id,ok},'*')}
  else if(d.hub==='storage'){/* modules call: {hub:'storage',id,op:'list'|'read'|'write',path,data,add,binary} */
-  try{e.source.postMessage({hub:'storage-result',id:d.id,ok:true,data:await dbx(d.op,d)},'*')}catch(x){log('storage '+d.op+' '+d.path+': '+x.message);e.source.postMessage({hub:'storage-result',id:d.id,ok:false,error:x.message},'*')}}
+  try{if(d.op==='delete'&&!await ask('Delete from Dropbox?',d.path,'Delete'))throw Error('Cancelled');e.source.postMessage({hub:'storage-result',id:d.id,ok:true,data:await dbx(d.op,d)},'*')}catch(x){log('storage '+d.op+' '+d.path+': '+x.message);e.source.postMessage({hub:'storage-result',id:d.id,ok:false,error:x.message},'*')}}
  else if(d.hub==='error')fail(d.error);else if(d.hub==='log')log(String(d.msg));else if(d.hub==='toast')toast(String(d.msg))});
 
 /* ===== Settings ===== */
@@ -213,10 +213,11 @@ async function dbx(op,a){
  if(op==='list')r=await fetch('https://api.dropboxapi.com/2/files/list_folder',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({path:p,limit:2000})});
  else if(op==='read')r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p})}});
  else if(op==='write')r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p,mode:a.add?'add':'overwrite',mute:true}),'Content-Type':'application/octet-stream'},body:a.data});
+ else if(op==='delete')r=await fetch('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({path:p})});
  else throw Error('Unknown storage action: '+op);
  if(!r.ok)throw Error('Dropbox '+op+' failed ('+r.status+'): '+(await r.text()).slice(0,200));
  if(op==='read')return a.binary?await r.arrayBuffer():await r.text();
- const j=await r.json();return op==='list'?j.entries.map(e=>({name:e.name,path:e.path_display,type:e['.tag'],size:e.size})):{path:j.path_display}}
+ const j=await r.json();return op==='list'?j.entries.map(e=>({name:e.name,path:e.path_display,type:e['.tag'],size:e.size,modified:e.server_modified})):{path:op==='delete'?p:j.path_display}}
 function dbUI(w){
  w.append(el('p',{className:'no'},ST.dbToken?'Connected to Dropbox.':'Not connected.'),
   el('p',{className:'no'},'Register this exact address as the redirect in Dropbox: ',el('code',{},REDIR)),
