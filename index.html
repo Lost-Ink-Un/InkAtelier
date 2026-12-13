@@ -150,6 +150,8 @@ async function open(id){
 /* Host API for modules: window.parent.postMessage({hub:'confirm',id,title,detail},'*') answers with {hub:'confirm-result',id,ok} */
 addEventListener('message',async e=>{const d=e.data;if(!d||!d.hub)return;
  if(d.hub==='confirm'){const ok=await ask(d.title,d.detail,d.yes);e.source.postMessage({hub:'confirm-result',id:d.id,ok},'*')}
+ else if(d.hub==='storage'){/* modules call: {hub:'storage',id,op:'list'|'read'|'write',path,data,add,binary} */
+  try{e.source.postMessage({hub:'storage-result',id:d.id,ok:true,data:await dbx(d.op,d)},'*')}catch(x){log('storage '+d.op+' '+d.path+': '+x.message);e.source.postMessage({hub:'storage-result',id:d.id,ok:false,error:x.message},'*')}}
  else if(d.hub==='error')fail(d.error);else if(d.hub==='log')log(String(d.msg));else if(d.hub==='toast')toast(String(d.msg))});
 
 /* ===== Settings ===== */
@@ -183,12 +185,50 @@ function settings(){cur=null;$('#ttl').textContent='Settings';$('#err').classLis
    inp.oninput=inp.onchange=()=>{ST[k]=type==='number'?Number(inp.value)||0:inp.value;save();if(k==='theme'||k==='fs')theme()};
    const tip=el('button',{className:'tip',type:'button',textContent:'i','aria-label':'Explain '+l});tip.dataset.tip=TIPS[k]||'';
    w.append(el('div',{className:'fld'},el('label',{},l,tip),inp))});
-  if(tab==='Storage')w.append(el('button',{disabled:true,textContent:'Connect Dropbox (next build)'}));
-  if(tab==='AI providers'){w.append(el('button',{disabled:true,textContent:'Test connection (next build)'}),' ',el('button',{className:'danger',textContent:'Clear saved keys',onclick:async()=>{if(await ask('Clear all saved keys?','Removes every API key from this device. You can type them in again later.','Clear keys')){['dbKey','fiKey','claudeKey','nanoKey'].forEach(k=>delete ST[k]);save();settings();toast('Keys cleared')}}}))}}
+  if(tab==='Storage')dbUI(w);
+  if(tab==='AI providers'){w.append(el('button',{textContent:'Test NanoGPT',onclick:async()=>{if(!ST.nanoKey||!ST.nanoBase){toast('Enter the NanoGPT key and address first');return}try{const x=await fetch(ST.nanoBase.replace(/\/$/,'')+'/models',{headers:{Authorization:'Bearer '+ST.nanoKey}});toast(x.ok?'NanoGPT reachable':'NanoGPT answered with error '+x.status)}catch(e){toast('Blocked or unreachable: check the address, or the browser may be refusing the request')}}}),' ',el('button',{className:'danger',textContent:'Clear saved keys',onclick:async()=>{if(await ask('Clear all saved keys?','Removes every API key from this device. You can type them in again later.','Clear keys')){['dbKey','dbToken','fiKey','claudeKey','nanoKey'].forEach(k=>delete ST[k]);save();settings();toast('Keys cleared')}}}))}}
  v.append(w)}
 $('#gset').onclick=()=>{document.body.classList.remove('so');settings()};
 
-buildNav();open('todo');
+/* ===== Dropbox: sign-in with PKCE (no secret stored anywhere) ===== */
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const form=o=>new URLSearchParams(o).toString();
+async function dbStart(){
+ if(!ST.dbKey){toast('Enter the Dropbox app key first');return}
+ const v=b64u(crypto.getRandomValues(new Uint8Array(48))),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ localStorage.setItem('hub-pkce',v);
+ location.href='https://www.dropbox.com/oauth2/authorize?'+form({client_id:ST.dbKey,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:REDIR})}
+async function tokenCall(o){
+ const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form({client_id:ST.dbKey,...o})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error('Dropbox sign-in failed: '+(j.error_description||j.error||r.status));return j}
+async function dbFinish(code){const j=await tokenCall({grant_type:'authorization_code',code,code_verifier:localStorage.getItem('hub-pkce')||'',redirect_uri:REDIR});
+ ST.dbToken=j.refresh_token;save();localStorage.removeItem('hub-pkce')}
+let acc=null,accExp=0;
+async function dbAccess(){if(acc&&Date.now()<accExp)return acc;if(!ST.dbToken)throw Error('Dropbox is not connected. Open Settings > Storage.');
+ const j=await tokenCall({grant_type:'refresh_token',refresh_token:ST.dbToken});acc=j.access_token;accExp=Date.now()+(j.expires_in-120)*1000;return acc}
+const jh=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+async function dbx(op,a){
+ const H={Authorization:'Bearer '+await dbAccess()},p=a.path==='/'?'':a.path||'';let r;
+ if(op==='list')r=await fetch('https://api.dropboxapi.com/2/files/list_folder',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({path:p,limit:2000})});
+ else if(op==='read')r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p})}});
+ else if(op==='write')r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p,mode:a.add?'add':'overwrite',mute:true}),'Content-Type':'application/octet-stream'},body:a.data});
+ else throw Error('Unknown storage action: '+op);
+ if(!r.ok)throw Error('Dropbox '+op+' failed ('+r.status+'): '+(await r.text()).slice(0,200));
+ if(op==='read')return a.binary?await r.arrayBuffer():await r.text();
+ const j=await r.json();return op==='list'?j.entries.map(e=>({name:e.name,path:e.path_display,type:e['.tag'],size:e.size})):{path:j.path_display}}
+function dbUI(w){
+ w.append(el('p',{className:'no'},ST.dbToken?'Connected to Dropbox.':'Not connected.'),
+  el('p',{className:'no'},'Register this exact address as the redirect in Dropbox: ',el('code',{},REDIR)),
+  el('button',{className:'pri',textContent:ST.dbToken?'Reconnect':'Connect Dropbox',onclick:dbStart}),' ',
+  el('button',{textContent:'Test connection',disabled:!ST.dbToken,onclick:async()=>{try{const l=await dbx('list',{path:''});toast('Connected. '+l.length+' items in the app folder')}catch(x){fail(x)}}}),' ',
+  el('button',{className:'danger',textContent:'Disconnect',disabled:!ST.dbToken,onclick:async()=>{if(await ask('Disconnect Dropbox?','Removes the sign-in from this device. Your files in Dropbox stay untouched.','Disconnect')){delete ST.dbToken;acc=null;save();settings()}}}))}
+
+buildNav();
+const Q=new URLSearchParams(location.search);
+if(Q.get('error'))fail(Error(Q.get('error_description')||Q.get('error')));
+if(Q.get('code')){history.replaceState({},'',location.pathname);dbFinish(Q.get('code')).then(()=>{tab='Storage';settings();toast('Dropbox connected')}).catch(fail)}
+open('todo');
 </script>
 </body>
 </html>
