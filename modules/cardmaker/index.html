@@ -241,7 +241,7 @@ const TIPS={
 function tip(t){if(!t)return'';const s=el('span',{className:'tip',textContent:'i',title:t,tabIndex:0});
   s.onclick=e=>{e.preventDefault();e.stopPropagation();toast(t,6000)};return s}
 
-/* ---------- Cards live in Dropbox: /cards/<name>/{working.json, art/<id>.png, versions/focusink/<time>.json} ---------- */
+/* ---------- Cards live in Dropbox: /cards/<name>/{card.png, working.json, backups/cardmaker_<time>.json (+ img_<hash>.png when the image changed)} ---------- */
 function setState(o){
   png=parsePng(o.buf);pngBuf=o.buf;foldG=[];card=o.card;hadV3=o.hadV3;fname=o.file;isNew=o.isNew;imgId=o.imgId;cname=o.name;
   const d=card.data;d.alternate_greetings=d.alternate_greetings||[];d.first_mes=d.first_mes||'';
@@ -254,8 +254,8 @@ const flush=()=>chain=chain.then(saveWorking);        // the single working file
 async function saveWorking(){
   if(!card||!cname||!pending)return;pending=false;
   try{
-    if(!artSaved.has(imgId)){await S.write(dir(cname)+'/art/'+imgId+'.png',pngBuf);artSaved.add(imgId)}
-    await S.write(dir(cname)+'/working.json',JSON.stringify({v:1,imgId,file:fname,isNew,hadV3,savedAt:Date.now(),card}));
+    if(!artSaved.has(imgId)){await S.write(dir(cname)+'/card.png',pngBuf);artSaved.add(imgId)}
+    await S.write(dir(cname)+'/working.json',JSON.stringify({v:2,file:fname,isNew,hadV3,savedAt:Date.now(),card}));
     setStat('Saved '+clock(Date.now()));
   }catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000);log('save: '+e.message)}
 }
@@ -332,19 +332,23 @@ async function importLore(file){
 
 /* ---------- Versions, Load, History ---------- */
 const sig=()=>imgId+JSON.stringify(card);
+async function imgHash(buf){const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('')}
 async function saveVersion(){                        // always a NEW timestamped file, never overwritten
   if(!card)return false;pending=true;await flush();if(pending)return false;
   const s=sig();if(s===lastVer){toast('No changes since the last saved version');return true}
   const t=Date.now();
-  try{await S.write(dir(cname)+'/versions/focusink/'+stamp(t)+'.json',JSON.stringify({v:1,imgId,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
+  try{
+    const hn='img_'+await imgHash(pngBuf)+'.png',bd=dir(cname)+'/backups/';       // an image copy is stored once per distinct image
+    if(!(await ls(bd)).some(e=>e.name===hn))await S.write(bd+hn,pngBuf);
+    await S.write(bd+'cardmaker_'+stamp(t)+'.json',JSON.stringify({v:2,img:hn,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
     lastVer=s;toast('Version saved '+stamp(t));return true}
   catch(e){toast('Could not save version: '+e.message,6000);return false}
 }
 async function openCard(name){
   await flush();
   try{
-    const w=JSON.parse(await S.read(dir(name)+'/working.json')),buf=await S.bin(dir(name)+'/art/'+w.imgId+'.png');
-    setState({name,buf,card:w.card,file:w.file,isNew:w.isNew,hadV3:w.hadV3,imgId:w.imgId,saved:1});
+    const w=JSON.parse(await S.read(dir(name)+'/working.json')),buf=await S.bin(dir(name)+'/card.png');
+    setState({name,buf,card:w.card,file:w.file,isNew:w.isNew,hadV3:w.hadV3,imgId:'i'+Date.now(),saved:1});
     setStat('Saved '+clock(w.savedAt));toast('Opened '+name);
   }catch(e){toast('Could not open "'+name+'": '+e.message,6000)}
 }
@@ -352,8 +356,8 @@ async function restore(v){
   if(!await ask('Load this version?','Your current working copy is first saved as a new version, then replaced by '+v.name.replace(/\.json$/,'')+'.','Load'))return;
   if(!await saveVersion())return;
   try{
-    const j=JSON.parse(await S.read(v.path)),buf=await S.bin(dir(cname)+'/art/'+j.imgId+'.png');
-    setState({name:cname,buf,card:j.card,file:j.file,isNew:j.isNew,hadV3:j.hadV3,imgId:j.imgId,saved:1});
+    const j=JSON.parse(await S.read(v.path)),buf=await S.bin(dir(cname)+'/backups/'+j.img);
+    setState({name:cname,buf,card:j.card,file:j.file,isNew:j.isNew,hadV3:j.hadV3,imgId:'i'+Date.now()});   // not marked saved: card.png is rewritten with this image
     markDirty();$('#dlg').close();toast('Version loaded. It is now the working copy.');
   }catch(e){toast('Could not load version: '+e.message,6000)}
 }
@@ -373,10 +377,10 @@ async function openLoad(){                           // one row per card: its la
 async function openHist(){                           // older saved versions of the open card
   if(!cname)return;const b=dlgOpen('Version history: '+cname);
   try{
-    const l=(await ls(dir(cname)+'/versions/focusink')).filter(e=>e.type==='file').sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
+    const l=(await ls(dir(cname)+'/backups')).filter(e=>e.type==='file'&&/^cardmaker_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
     if(!l.length)b.append(el('div',{className:'empty'},'No saved versions yet. Save version (Ctrl+S) keeps one.'));
     l.forEach(v=>b.append(el('div',{className:'drow'},
-      el('div',{className:'dinfo'},el('b',{},v.name.replace(/\.json$/,''))),
+      el('div',{className:'dinfo'},el('b',{},v.name.replace(/^cardmaker_|\.json$/g,''))),
       el('button',{textContent:'Load',onclick:()=>restore(v)}),
       el('button',{className:'rm',textContent:'Delete',onclick:async()=>{try{await S.del(v.path);openHist()}catch(e){if(e.message!=='Cancelled')toast(e.message,6000)}}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
