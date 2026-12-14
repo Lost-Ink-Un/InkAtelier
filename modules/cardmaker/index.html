@@ -214,9 +214,9 @@ const S={list:p=>hub({hub:'storage',op:'list',path:p}),read:p=>hub({hub:'storage
   write:(p,data,add)=>hub({hub:'storage',op:'write',path:p,data,add}),del:p=>hub({hub:'storage',op:'delete',path:p})};
 const ls=async p=>{try{return await S.list(p)}catch(e){if(/not_found/.test(e.message))return[];throw e}};
 const log=m=>{try{parent.postMessage({hub:'log',msg:m},'*')}catch(e){}};
-const dir=n=>'/cards/'+n;
+const dir=n=>'/cardmaker/'+n;
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
-const takenNames=async()=>new Set((await ls('/cards')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase()));
+const takenNames=async()=>new Set((await ls('/cardmaker')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase()));
 
 /* ---------- (i) tips ---------- */
 const TIPS={
@@ -241,7 +241,7 @@ const TIPS={
 function tip(t){if(!t)return'';const s=el('span',{className:'tip',textContent:'i',title:t,tabIndex:0});
   s.onclick=e=>{e.preventDefault();e.stopPropagation();toast(t,6000)};return s}
 
-/* ---------- Cards live in Dropbox: /cards/<name>/{card.png, working.json, backups/cardmaker_<time>.json (+ img_<hash>.png when the image changed)} ---------- */
+/* ---------- Cards live in Dropbox: /cardmaker/<name>/{card.png, working.json, backups/cardmaker_<time>.json (+ img_<hash>.png when the image changed)} ---------- */
 function setState(o){
   png=parsePng(o.buf);pngBuf=o.buf;foldG=[];card=o.card;hadV3=o.hadV3;fname=o.file;isNew=o.isNew;imgId=o.imgId;cname=o.name;
   const d=card.data;d.alternate_greetings=d.alternate_greetings||[];d.first_mes=d.first_mes||'';
@@ -249,7 +249,7 @@ function setState(o){
   ['save','export','hist'].forEach(i=>$('#'+i).disabled=false);$('#cn').textContent=cname;
   pending=false;renderAll();try{localStorage.setItem('focusink-last',cname)}catch(e){}
 }
-function markDirty(){if(!card||!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,15000)}
+function markDirty(){if(!card||!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,30*60*1000)}
 const flush=()=>chain=chain.then(saveWorking);        // the single working file is overwritten, never piled up
 async function saveWorking(){
   if(!card||!cname||!pending)return;pending=false;
@@ -365,7 +365,7 @@ function dlgOpen(title){$('#dtitle').textContent=title;const b=$('#dlist');b.inn
 async function openLoad(){                           // one row per card: its latest saved state only
   const b=dlgOpen('Load a card');
   try{
-    const dirs=(await ls('/cards')).filter(e=>e.type==='folder');
+    const dirs=(await ls('/cardmaker')).filter(e=>e.type==='folder');
     const rows=await Promise.all(dirs.map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='working.json');return{name:e.name,mod:f&&f.modified}}));
     rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
     if(!rows.length)b.append(el('div',{className:'empty'},'No cards yet. Use Create or Import.'));
