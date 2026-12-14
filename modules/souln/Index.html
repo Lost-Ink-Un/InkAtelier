@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Archetype Card Editor</title>
+<title>SOULN notes</title>
 <style>
 :root{--bg:#f4f6f9;--panel:#fff;--tx:#161a22;--mut:#667085;--bd:#e2e6ec;--ac:#2a4fd6;--acink:#fff;--fs:14px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0e1014;--panel:#161920;--tx:#e7e9ee;--mut:#8a93a3;--bd:#252a33;--ac:#7f9cff;--acink:#0b1024;color-scheme:dark}}
@@ -282,7 +282,7 @@ $('copy').onclick=function(){var o=$('out'),b=$('copy');o.focus();o.select();var
 if(!ok&&navigator.clipboard){navigator.clipboard.writeText(o.value).then(function(){b.textContent='Copied';},function(){});}
 b.textContent=ok?'Copied':'Selected: press Ctrl/Cmd+C';setTimeout(function(){b.textContent='Copy export';},2000);};
 $('sel').onclick=function(){$('out').focus();$('out').select();};
-/* ---------- Hub: author notes live in Dropbox at /archetype/<card>/authornotes.json, backups in /archetype/<card>/backups/archetype_<time>.json ---------- */
+/* ---------- Hub: author notes live in Dropbox at /souln/<card>/authornotes.json, backups in /souln/<card>/backups/souln_<time>.json (older: archetype_<time>.json, still readable) ---------- */
 var pending=false,cname='',lastVer='',asT=0,chain=Promise.resolve();
 var inHub=parent!==window,wait={},seq=0;
 addEventListener('message',function(e){var d=e.data;if(!d||e.source!==parent)return;var w=wait[d.id];if(!w)return;delete wait[d.id];
@@ -295,7 +295,7 @@ async function ls(p){try{return await ST.list(p);}catch(e){if(/not_found/.test(e
 function pad(n){return String(n).padStart(2,'0');}
 function stamp(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds());}
 function clock(t){return pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());}
-function dir(n){return '/archetype/'+n;}
+function dir(n){return '/souln/'+n;}
 function fsafe(s){return String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);}
 function setStat(t){$('stat').textContent=t;}
 var tt;function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on');},ms||2400);}
@@ -315,7 +315,7 @@ async function saveVersion(){
   if(!cname)return false;pending=true;await flush();if(pending)return false;
   if(sig()===lastVer){toast('No changes since the last saved version');return true;}
   var t=Date.now();
-  try{await ST.write(dir(cname)+'/backups/archetype_'+stamp(t)+'.json',JSON.stringify(payload()),true);lastVer=sig();toast('Version saved '+stamp(t));return true;}
+  try{await ST.write(dir(cname)+'/backups/souln_'+stamp(t)+'.json',JSON.stringify(payload()),true);lastVer=sig();toast('Version saved '+stamp(t));return true;}
   catch(e){toast('Could not save version: '+e.message,6000);return false;}
 }
 function setCard(name,d){
@@ -336,12 +336,12 @@ function btn(t,fn,cls){var b=document.createElement('button');b.textContent=t;b.
 async function openLoad(){
   var b=dlgOpen('Open a card');
   try{
-    var own=await ls('/archetype'),cm=await ls('/cardmaker'),m={};
+    var own=await ls('/souln'),cm=await ls('/focusink'),m={};
     cm.concat(own).forEach(function(e){if(e.type==='folder')m[e.name]=m[e.name]||{name:e.name};});
     await Promise.all(own.filter(function(e){return e.type==='folder';}).map(async function(e){var f=(await ls(e.path)).find(function(x){return x.name==='authornotes.json';});if(f)m[e.name].mod=f.modified;}));
     var rows=Object.keys(m).map(function(k){return m[k];});
     rows.sort(function(a,b){return (b.mod||'').localeCompare(a.mod||'');});b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No cards yet. Create one in Card maker, or use New.</div>';
+    if(!rows.length)b.innerHTML='<div class="empty">No cards yet. Create one in Focusink, or use New.</div>';
     rows.forEach(function(r){b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Updated '+stamp(Date.parse(r.mod)):'No author notes yet',
       [btn(r.mod?'Open':'Start',async function(){$('dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush();}})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
@@ -349,9 +349,9 @@ async function openLoad(){
 async function openHist(){
   if(!cname)return;var b=dlgOpen('Version history: '+cname);
   try{
-    var l=(await ls(dir(cname)+'/backups')).filter(function(e){return e.type==='file'&&/^archetype_.*\.json$/.test(e.name);}).sort(function(a,b){return b.name.localeCompare(a.name);});b.innerHTML='';
+    var l=(await ls(dir(cname)+'/backups')).filter(function(e){return e.type==='file'&&/^(souln|archetype)_.*\.json$/.test(e.name);}).sort(function(a,b){return b.name.localeCompare(a.name);});b.innerHTML='';
     if(!l.length)b.innerHTML='<div class="empty">No saved versions yet. Save version (Ctrl+S) keeps one.</div>';
-    l.forEach(function(v){var nm=v.name.replace(/^archetype_|\.json$/g,'');
+    l.forEach(function(v){var nm=v.name.replace(/^(souln|archetype)_|\.json$/g,'');
       b.appendChild(row(nm,'',[btn('Load',function(){restore(v,nm);}),btn('Delete',async function(){try{await ST.del(v.path);openHist();}catch(e){if(e.message!=='Cancelled')toast(e.message,6000);}})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
 }
@@ -369,7 +369,7 @@ function askName(taken){return new Promise(function(res){
   $('nmn').onclick=function(){done(null);};i.onkeydown=function(e){if(e.key==='Enter')$('nmy').click();};d.oncancel=function(){res(null);};d.showModal();i.select();});}
 async function newCard(){
   await flush();
-  try{var t={};(await ls('/archetype')).forEach(function(e){if(e.type==='folder')t[e.name.toLowerCase()]=1;});
+  try{var t={};(await ls('/souln')).forEach(function(e){if(e.type==='folder')t[e.name.toLowerCase()]=1;});
     var n=await askName(t);if(!n)return;setCard(n,null);markDirty();await flush();}
   catch(e){toast('Could not create: '+e.message,6000);}
 }
