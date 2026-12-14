@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card designer</title>
+<title>Cardsmith</title>
 <style>
 :root{--bg:#f4f6f9;--pn:#fff;--tx:#161a22;--mu:#667085;--ln:#e2e6ec;--ac:#2a4fd6;--act:#fff;--ctl:#f4f6f9;--fs:14px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0e1014;--pn:#161920;--tx:#e7e9ee;--mu:#8a93a3;--ln:#252a33;--ac:#7f9cff;--act:#0b1024;--ctl:#0e1014;color-scheme:dark}}
@@ -44,15 +44,15 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 </style>
 </head>
 <body>
-<header><b id="cn">No card open</b><span id="stat">Use Load to open a card, or New</span><span class="sp"></span>
-<button id="hNew">New</button><button id="hLoad">Load</button><button id="hHist" disabled>History</button><button id="hSave" disabled title="Keep a new timestamped version (Ctrl+S). The design is autosaved.">Save version</button></header>
+<header><b id="cn">No card open</b><span id="stat">Use Load to open a card, New to start one, or just design and press Save version</span><span class="sp"></span>
+<button id="hNew">New</button><button id="hLoad">Load</button><button id="hHist" disabled>History</button><button id="hSave" title="Keep a new timestamped version (Ctrl+S). If no card is open yet, this names and saves the design as a new card. The design is also autosaved.">Save version</button></header>
 <div class="app">
 <aside class="panel">
 <div class="tabs" role="group" aria-label="Template"><button data-tpl="cover">Cover</button><button data-tpl="quote">Quote</button><button data-tpl="trade">Trading</button></div>
 
 <h2>Image</h2>
 <input type="file" id="file" accept="image/*" hidden>
-<div class="row"><button class="pri" id="pick">Choose image</button><button id="fromCard" title="Use the card.png from this card's folder">From Card maker</button></div>
+<div class="row"><button class="pri" id="pick">Choose image</button><button id="fromCard" title="Use the card.png from this card's folder">From Focusink</button></div>
 <label>Zoom<span class="tip" data-tip="Enlarges the picture inside the frame. 100 means it just fills the frame.">i</span></label><input type="range" data-k="zoom" min="100" max="300">
 <div class="row"><div><label>Left / right</label><input type="range" data-k="px" min="0" max="100"></div><div><label>Up / down</label><input type="range" data-k="py" min="0" max="100"></div></div>
 <label>Photo filter<span class="tip" data-tip="A color treatment applied to the picture itself, so it also shows in every export.">i</span></label>
@@ -75,6 +75,12 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 
 <h2>Cover banners<span class="tip" data-tip="Short text tags laid over the art to advertise the card, such as '5 greetings!' or 'Hidden mechanics'. Position picks the corner or side they stack in.">i</span></h2>
 <div id="banners"></div><button id="addBanner">Add banner</button>
+
+<h2>Logo<span class="tip" data-tip="A second picture laid over the card, for a logo or emblem. A PNG with a transparent background works best. It shows in every export.">i</span></h2>
+<input type="file" id="lfile" accept="image/*" hidden>
+<div class="row"><button class="pri" id="lpick">Choose logo</button><button id="lclear" disabled>Remove</button></div>
+<div id="lctl" hidden><label>Size</label><input type="range" data-k="lz" min="5" max="100">
+<div class="row"><div><label>Left / right</label><input type="range" data-k="lx" min="0" max="100"></div><div><label>Up / down</label><input type="range" data-k="ly" min="0" max="100"></div></div></div>
 
 <h2>Effects</h2>
 <div class="chk"><input type="checkbox" id="e1" data-k="hatch"><label for="e1">Hatch texture<span class="tip" data-tip="Fine diagonal lines and dots over the art. Part of the card itself, so it appears in every export.">i</span></label></div>
@@ -109,7 +115,7 @@ const S={tpl:'cover',img:SAMPLE,iw:400,ih:600,zoom:100,px:50,py:50,filter:'none'
 title:'Lumi Fox',sub:'Moonlit spirit',quote:'Not every light needs to be loud to find its way home.',attrib:'LOG 01 // OBSERVED, NOT POSED',
 name:'Lumi Fox',symbol:'07',legend:'Moonlit spirit // Fox',stats:[{n:'Wit',v:6},{n:'Grit',v:3},{n:'Charm',v:8}],abil:'Dusk Step: once per night, slip through any shadow and return unseen.',flavor:'I was never lost. I just took the scenic route.',
 banners:[{t:'5 greetings!',s:'sticker',p:'tr'},{t:'Hidden mechanics',s:'tab',p:'ml'},{t:'Slow burn',s:'glitch',p:'bl'}],
-hatch:true,grain:true,glitch:false,prism:false,scan:false,tilt:true};
+logo:'',lz:30,lx:50,ly:8,hatch:true,grain:true,glitch:false,prism:false,scan:false,tilt:true};
 const STY=['tab','sticker','glitch','stamp','label'],POS={tl:'Top left',tr:'Top right',ml:'Mid left',mr:'Mid right',bl:'Bottom left',br:'Bottom right'};
 const W=360,RAT={'2:3':540,'5:7':504,'4:5':450,'1:1':360};
 
@@ -119,8 +125,8 @@ const lum=c=>{if(!/^#[0-9a-f]{6}$/i.test(c))return 0;const n=parseInt(c.slice(1)
 function pal(){const d=S.mode==='day',ink=d?'#0A1330':'#D6E4FF',paper=d?'#E6EEFF':'#070C24';return{ink,paper,panel:d?'#FFFFFF':'#0E1740',seam:d?'#5B6B99':'#8FA2E0',dk:d?ink:paper,lt:d?paper:ink,st:S.accent,red:S.alert}}
 function tex(c,ang){const st=S.accent,l=lum(c)>.5?'rgba(0,0,0,.10)':'rgba(255,255,255,.09)';
 return`background-color:${c};background-image:radial-gradient(${al(st,'80')} 1px,transparent 1.6px),repeating-linear-gradient(${ang||115}deg,${l} 0,${l} 1px,transparent 1px,transparent 5px),linear-gradient(160deg,transparent 40%,${al(st,'66')} 100%);background-size:7px 7px,auto,auto;`}
-const nameCss=(sz,col,p)=>`display:block;transform-origin:left bottom;transform:rotate(-1.5deg) skewX(-7deg);font-family:${FT};font-style:italic;font-weight:900;font-size:${sz}px;line-height:.95;letter-spacing:-2px;text-transform:uppercase;color:${col};padding:4px 0;text-shadow:3px 0 ${p.red},-3px 0 ${p.st};`;
-const tagCss=p=>`display:inline-block;margin-top:3px;background-color:${p.red};background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.14) 0,rgba(255,255,255,.14) 1px,transparent 1px,transparent 5px);color:#fff;font-family:${FH};font-style:italic;font-size:12px;letter-spacing:4px;text-transform:uppercase;padding:2px 14px;transform:skewX(-10deg);`;
+const nameCss=(sz,col,p)=>`display:block;transform-origin:left bottom;transform:rotate(-1.5deg) skewX(-7deg);font-family:${FT};font-style:italic;font-weight:900;font-size:${sz}px;line-height:.95;letter-spacing:-2px;text-transform:uppercase;color:${col};padding:4px 0 0;text-shadow:3px 0 ${p.red},-3px 0 ${p.st};`;
+const tagCss=p=>`position:relative;z-index:2;display:inline-block;margin:-11px 0 0 10px;box-shadow:3px 3px 0 ${p.dk},0 0 0 2px ${p.dk};background-color:${p.red};background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.14) 0,rgba(255,255,255,.14) 1px,transparent 1px,transparent 5px);color:#fff;font-family:${FH};font-style:italic;font-size:12px;letter-spacing:4px;text-transform:uppercase;padding:2px 14px;transform:skewX(-10deg);`;
 const checker=(c,bg)=>`height:14px;background-color:${bg};background-image:linear-gradient(45deg,${c} 25%,transparent 25%,transparent 75%,${c} 75%),linear-gradient(45deg,${c} 25%,transparent 25%,transparent 75%,${c} 75%);background-size:14px 14px;background-position:0 0,7px 7px;`;
 
 /* ---------- image: filter baked into the picture so exports match the preview ---------- */
@@ -149,7 +155,7 @@ function ban(b,left){
 }
 function banners(){
   const z={};S.banners.forEach(b=>(z[b.p]=z[b.p]||[]).push(b));
-  const lift=S.tpl==='cover'&&S.title?112:16,top=S.tpl==='trade'?104:16;
+  const lift=S.tpl==='cover'&&S.title?102:16,top=S.tpl==='trade'?104:16;
   const at={tl:`top:${top}px;left:0;align-items:flex-start`,tr:`top:${top}px;right:0;align-items:flex-end`,ml:`top:${S.tpl==='trade'?'38%':'34%'};left:0;align-items:flex-start`,mr:`top:${S.tpl==='trade'?'38%':'34%'};right:0;align-items:flex-end`,bl:`bottom:${lift}px;left:0;align-items:flex-start`,br:`bottom:${lift}px;right:0;align-items:flex-end`};
   return Object.keys(z).filter(k=>at[k]).map(k=>`<div style="position:absolute;${at[k]};display:flex;flex-direction:column;gap:3px;max-width:90%">${z[k].map(b=>ban(b,k[1]==='l')).join('')}</div>`).join('');
 }
@@ -186,10 +192,12 @@ ${S.symbol?`<div style="${tex(p.dk,125)}flex:0 0 auto;min-width:46px;padding:8px
 function render(){
   const p=pal(),H=RAT[S.ratio]||540,h=S.tpl==='quote'?null:H;
   const body=S.tpl==='cover'?cover(H,p):S.tpl==='quote'?quote(H,p):trade(H,p);
+  const logo=S.logo?`<img alt="" src="${S.logo}" style="position:absolute;display:block;left:${S.lx}%;top:${S.ly}%;transform:translate(-${S.lx}%,-${S.ly}%);width:${Math.round(W*S.lz/100)}px;height:auto">`:'';
   const grain=S.grain?`<div style="position:absolute;top:0;left:0;right:0;bottom:0;opacity:.10;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>`:'';
   const live=(S.prism?`<div class="live" id="prismL" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(255,80,160,.35) 36%,rgba(80,220,255,.35) 46%,rgba(255,230,90,.3) 56%,transparent 72%);background-size:250% 250%;background-position:var(--hx,30%) var(--hy,30%);mix-blend-mode:color-dodge;opacity:.55"></div>`:'')+(S.scan?`<div class="live" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 4px)"></div>`:'');
   const frame=S.tpl==='quote'?`border:3px solid ${p.ink};`:'';
-  $('#mount').innerHTML=`<div id="card" style="position:relative;width:${W}px;${h?`height:${h}px;`:''}border-radius:${S.radius}px;overflow:hidden;background:${p.dk};${S.tpl==='trade'?'display:flex;flex-direction:column;':''}${frame}">${body}${grain}${live}</div>`;
+  $('#mount').innerHTML=`<div id="card" style="position:relative;width:${W}px;${h?`height:${h}px;`:''}border-radius:${S.radius}px;overflow:hidden;background:${p.dk};${S.tpl==='trade'?'display:flex;flex-direction:column;':''}${frame}">${body}${logo}${grain}${live}</div>`;
+  $('#lctl').hidden=!S.logo;$('#lclear').disabled=!S.logo;
   document.querySelectorAll('[data-tpl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpl===S.tpl));
   document.querySelectorAll('[data-t]').forEach(d=>d.hidden=d.dataset.t!==S.tpl);
   if(S.tpl==='trade'){const f=$('#tfoot');if(f){const m=f.offsetHeight;if(Math.abs(m-tfh)>1){tfh=m;render()}}}   // size the art to the space above the text body
@@ -229,7 +237,15 @@ function loadImg(f){
 $('#file').onchange=e=>loadImg(e.target.files[0]);
 const st=$('#stage');st.ondragover=e=>e.preventDefault();st.ondrop=e=>{e.preventDefault();loadImg(e.dataTransfer.files[0])};
 $('#fromCard').onclick=async()=>{if(!cname){toast('Open or create a card first');return}
-  try{const buf=await ST.bin('/cardmaker/'+cname+'/card.png');loadImg(new File([buf],'card.png',{type:'image/png'}))}catch(e){toast('No card image found. Create the card in Card maker first.',5000)}};
+  try{let buf=null;for(const r of FOCUS){try{buf=await ST.bin(r+'/'+cname+'/card.png');break}catch(e){}}if(!buf)throw Error('none');loadImg(new File([buf],'card.png',{type:'image/png'}))}catch(e){toast('No card image found. Create the card in Focusink first.',5000)}};
+$('#lpick').onclick=()=>$('#lfile').click();
+$('#lclear').onclick=()=>{S.logo='';render();markDirty()};
+function loadLogo(f){
+  if(!f||!f.type.startsWith('image/'))return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const w0=im.naturalWidth||512,h0=im.naturalHeight||512,k=Math.min(1,600/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');URL.revokeObjectURL(url);render();markDirty()};
+  im.onerror=()=>toast('Could not read that image');im.src=url}
+$('#lfile').onchange=e=>{loadLogo(e.target.files[0]);e.target.value=''};
 const tl=$('#tl');
 st.addEventListener('pointermove',e=>{
   if(!S.tilt||e.pointerType==='touch'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -327,11 +343,12 @@ const ls=async p=>{try{return await ST.list(p)}catch(e){if(/not_found/.test(e.me
 const pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds())};
 const clock=t=>pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());
+const FOCUS=['/focusink','/cardmaker'];/* Focusink's folder; '/cardmaker' is its old name, read until Focusink is updated */
 const dir=n=>'/cardsmith/'+n,fsafe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
 const setStat=t=>{$('#stat').textContent=t};
 let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2400)}
 const payload=()=>({v:1,S,savedAt:Date.now()});
-function markDirty(){if(!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,30*60*1000)}
+function markDirty(){if(!cname){setStat(inHub?'Not saved yet. Press Save version to name this card':'Open this inside the hub app');return}pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,30*60*1000)}
 const flush=()=>chain=chain.then(saveWorking);
 async function saveWorking(){
   if(!cname||!pending)return;pending=false;
@@ -339,8 +356,17 @@ async function saveWorking(){
   catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000)}
 }
 const sig=()=>JSON.stringify(S);
+async function adopt(){
+  if(!inHub){toast('Open this inside the hub app');return false}
+  try{const t=new Set((await ls('/cardsmith')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase())),n=await askName(t);if(!n)return false;
+    cname=n;lastVer='';$('#cn').textContent=n;$('#hHist').disabled=false;try{localStorage.setItem('cardsmith-last',n)}catch(e){}
+    pending=true;await flush();if(pending)return false;toast('Saved as new card “'+n+'”');return true}
+  catch(e){toast('Could not save: '+e.message,6000);return false}
+}
+const unsavedNew=()=>!cname&&sig()!==JSON.stringify(DEFAULT);
+const discardOk=async()=>!unsavedNew()||hask('Discard this design?','It has not been saved to a card yet. Use Save version first to keep it.','Discard');
 async function saveVersion(){
-  if(!cname)return false;pending=true;await flush();if(pending)return false;
+  if(!cname)return adopt();pending=true;await flush();if(pending)return false;
   if(sig()===lastVer){toast('No changes since the last saved version');return true}
   const t=Date.now();
   try{await ST.write(dir(cname)+'/backups/cardsmith_'+stamp(t)+'.json',JSON.stringify(payload()),true);lastVer=sig();toast('Version saved '+stamp(t));return true}
@@ -349,7 +375,7 @@ async function saveVersion(){
 function setCard(name,d){
   const fresh=JSON.parse(JSON.stringify(DEFAULT));
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh,d&&d.S?d.S:{});
-  cname=name;lastVer='';$('#cn').textContent=name;$('#hHist').disabled=false;$('#hSave').disabled=false;
+  cname=name;lastVer='';$('#cn').textContent=name;$('#hHist').disabled=false;
   sync();lists();bake();pending=false;try{localStorage.setItem('cardsmith-last',name)}catch(e){}
 }
 async function openCard(name){
@@ -363,14 +389,14 @@ function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.on
 async function openLoad(){
   const b=dlgOpen('Open a card');
   try{
-    const own=await ls('/cardsmith'),cm=await ls('/cardmaker'),m={};
+    const own=await ls('/cardsmith'),cm=(await Promise.all(FOCUS.map(ls))).flat(),m={};
     cm.concat(own).forEach(e=>{if(e.type==='folder')m[e.name]=m[e.name]||{name:e.name}});
     await Promise.all(own.filter(e=>e.type==='folder').map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='cardsmith.json');if(f)m[e.name].mod=f.modified}));
     const rows=Object.values(m);
     rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No cards yet. Create one in Card maker, or use New.</div>';
+    if(!rows.length)b.innerHTML='<div class="empty">No cards yet. Create one in Focusink, or use New.</div>';
     rows.forEach(r=>b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Updated '+stamp(Date.parse(r.mod)):'No design yet',
-      [btn(r.mod?'Open':'Start',async()=>{$('#dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush()}})])));
+      [btn(r.mod?'Open':'Start',async()=>{if(!await discardOk())return;$('#dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush()}})])));
   }catch(e){b.textContent=e.message}
 }
 async function openHist(){
@@ -393,7 +419,7 @@ function askName(taken){return new Promise(res=>{
   $('#nmy').onclick=()=>{const n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return}if(taken.has(n.toLowerCase())){er.textContent='That card exists. Use Load to open it, or pick another name.';return}done(n)};
   $('#nmn').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')$('#nmy').click()};d.oncancel=()=>res(null);d.showModal();i.select()})}
 async function newCard(){
-  await flush();
+  if(!await discardOk())return;await flush();
   try{const t=new Set((await ls('/cardsmith')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase())),n=await askName(t);if(!n)return;setCard(n,null);markDirty();await flush()}
   catch(e){toast('Could not create: '+e.message,6000)}
 }
