@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>Card maker</title>
+<title>Focusink</title>
 <style>
 :root{--bg:#f4f6f9;--panel:#fff;--ink:#161a22;--mute:#667085;--line:#e2e6ec;--acc:#2a4fd6;--acc-ink:#fff;--field:#f4f6f9;--hov:#eaeef6;--danger:#b3261e;--fs:14px;color-scheme:light}
 :root[data-theme=dark]{--bg:#0e1014;--panel:#161920;--ink:#e7e9ee;--mute:#8a93a3;--line:#252a33;--acc:#7f9cff;--acc-ink:#0b1024;--field:#0e1014;--hov:#1d222c;--danger:#ff8a80;color-scheme:dark}
@@ -214,9 +214,9 @@ const S={list:p=>hub({hub:'storage',op:'list',path:p}),read:p=>hub({hub:'storage
   write:(p,data,add)=>hub({hub:'storage',op:'write',path:p,data,add}),del:p=>hub({hub:'storage',op:'delete',path:p})};
 const ls=async p=>{try{return await S.list(p)}catch(e){if(/not_found/.test(e.message))return[];throw e}};
 const log=m=>{try{parent.postMessage({hub:'log',msg:m},'*')}catch(e){}};
-const dir=n=>'/cardmaker/'+n;
+const dir=n=>'/focusink/'+n;
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
-const takenNames=async()=>new Set((await ls('/cardmaker')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase()));
+const takenNames=async()=>new Set((await ls('/focusink')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase()));
 
 /* ---------- (i) tips ---------- */
 const TIPS={
@@ -241,7 +241,7 @@ const TIPS={
 function tip(t){if(!t)return'';const s=el('span',{className:'tip',textContent:'i',title:t,tabIndex:0});
   s.onclick=e=>{e.preventDefault();e.stopPropagation();toast(t,6000)};return s}
 
-/* ---------- Cards live in Dropbox: /cardmaker/<name>/{card.png, working.json, backups/cardmaker_<time>.json (+ img_<hash>.png when the image changed)} ---------- */
+/* ---------- Cards live in Dropbox: /focusink/<name>/{card.png, working.json, backups/focusink_<time>.json (older: cardmaker_<time>.json, still readable) (+ img_<hash>.png when the image changed)} ---------- */
 function setState(o){
   png=parsePng(o.buf);pngBuf=o.buf;foldG=[];card=o.card;hadV3=o.hadV3;fname=o.file;isNew=o.isNew;imgId=o.imgId;cname=o.name;
   const d=card.data;d.alternate_greetings=d.alternate_greetings||[];d.first_mes=d.first_mes||'';
@@ -340,7 +340,7 @@ async function saveVersion(){                        // always a NEW timestamped
   try{
     const hn='img_'+await imgHash(pngBuf)+'.png',bd=dir(cname)+'/backups/';       // an image copy is stored once per distinct image
     if(!(await ls(bd)).some(e=>e.name===hn))await S.write(bd+hn,pngBuf);
-    await S.write(bd+'cardmaker_'+stamp(t)+'.json',JSON.stringify({v:2,img:hn,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
+    await S.write(bd+'focusink_'+stamp(t)+'.json',JSON.stringify({v:2,img:hn,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
     lastVer=s;toast('Version saved '+stamp(t));return true}
   catch(e){toast('Could not save version: '+e.message,6000);return false}
 }
@@ -365,22 +365,22 @@ function dlgOpen(title){$('#dtitle').textContent=title;const b=$('#dlist');b.inn
 async function openLoad(){                           // one row per card: its latest saved state only
   const b=dlgOpen('Load a card');
   try{
-    const dirs=(await ls('/cardmaker')).filter(e=>e.type==='folder');
+    const dirs=(await ls('/focusink')).filter(e=>e.type==='folder');
     const rows=await Promise.all(dirs.map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='working.json');return{name:e.name,mod:f&&f.modified}}));
     rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
     if(!rows.length)b.append(el('div',{className:'empty'},'No cards yet. Use Create or Import.'));
     rows.forEach(r=>b.append(el('div',{className:'drow'},
-      el('div',{className:'dinfo'},el('b',{title:r.name},r.name+(r.name===cname?' (open)':'')),el('small',{},r.mod?'Updated '+stamp(Date.parse(r.mod)):'No card maker file yet')),
+      el('div',{className:'dinfo'},el('b',{title:r.name},r.name+(r.name===cname?' (open)':'')),el('small',{},r.mod?'Updated '+stamp(Date.parse(r.mod)):'No Focusink file yet')),
       el('button',{textContent:'Load',disabled:!r.mod,onclick:()=>{$('#dlg').close();openCard(r.name)}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
 }
 async function openHist(){                           // older saved versions of the open card
   if(!cname)return;const b=dlgOpen('Version history: '+cname);
   try{
-    const l=(await ls(dir(cname)+'/backups')).filter(e=>e.type==='file'&&/^cardmaker_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
+    const l=(await ls(dir(cname)+'/backups')).filter(e=>e.type==='file'&&/^(focusink|cardmaker)_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
     if(!l.length)b.append(el('div',{className:'empty'},'No saved versions yet. Save version (Ctrl+S) keeps one.'));
     l.forEach(v=>b.append(el('div',{className:'drow'},
-      el('div',{className:'dinfo'},el('b',{},v.name.replace(/^cardmaker_|\.json$/g,''))),
+      el('div',{className:'dinfo'},el('b',{},v.name.replace(/^(focusink|cardmaker)_|\.json$/g,''))),
       el('button',{textContent:'Load',onclick:()=>restore(v)}),
       el('button',{className:'rm',textContent:'Delete',onclick:async()=>{try{await S.del(v.path);openHist()}catch(e){if(e.message!=='Cancelled')toast(e.message,6000)}}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
