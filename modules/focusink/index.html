@@ -93,7 +93,14 @@ iframe{display:block;border:0;width:100%;min-height:100%;background:transparent}
 header{flex-wrap:wrap}
 #cn{font-weight:600;max-width:20ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stat{color:var(--mute);font-size:calc(var(--fs) - 2px);white-space:nowrap}
-@media(max-width:760px){#stat{display:none}}
+@media(max-width:760px){#stat{display:none}#export span{display:none}}
+.tools{display:flex;align-items:center;gap:4px;margin-left:auto}
+button.ic{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:32px;height:32px;padding:0 7px}
+button.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.div{width:1px;height:18px;background:var(--line);margin:0 6px}
+button.sm{padding:2px 8px;font-size:calc(var(--fs) - 2px)}
+.badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-size:11px}
+.pick input[type=search]{width:100%;margin-bottom:8px}
 .tip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin:0 0 0 5px;border:1px solid var(--mute);border-radius:50%;color:var(--mute);font:italic 600 10px/1 Georgia,serif;cursor:help;vertical-align:middle;flex:none}
 .tip:hover,.tip:focus-visible{border-color:var(--acc);color:var(--acc)}
 label.f>.tip{margin-top:0;color:var(--mute)}
@@ -104,18 +111,22 @@ label.f>.tip{margin-top:0;color:var(--mute)}
 <body>
 <header>
   <span id="cn"></span><span id="stat"></span>
-  <button id="new" title="Start a blank card. You will be asked to name it.">Create</button>
-  <button id="open" title="Open an existing card PNG">Import</button>
   <div class="search">
     <input id="q" type="search" placeholder="Search all fields" aria-label="Search fields">
     <button id="qp" aria-label="Previous match">&#8249;</button>
     <button id="qn" aria-label="Next match">&#8250;</button>
     <span id="qc"></span>
   </div>
-  <button id="load" title="Open a card from Dropbox (its latest saved state)">Load</button>
-  <button id="hist" disabled title="Older saved versions of this card">History</button>
-  <button id="save" disabled title="Keep a new timestamped version (Ctrl+S). The working copy is autosaved.">Save version</button>
-  <button class="primary" id="export" disabled title="Write the card to a PNG file">Export card</button>
+  <div class="tools">
+    <button class="ic" id="new" title="New project" aria-label="New project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="open" title="Import a card PNG as a new project" aria-label="Import card PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg></button>
+    <span class="div"></span>
+    <button class="ic" id="load" title="Open a project" aria-label="Open project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button class="ic" id="save" disabled title="Save a draft now (Ctrl+S). The current draft is autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button>
+    <button class="ic" id="hist" disabled title="Drafts of this project" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+    <span class="div"></span>
+    <button class="primary ic" id="export" disabled title="Export the card as a PNG file" aria-label="Export card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/></svg><span>Export</span></button>
+  </div>
 </header>
 <main id="main">
   <section id="left">
@@ -143,7 +154,7 @@ label.f>.tip{margin-top:0;color:var(--mute)}
   <div class="dh"><b id="dtitle">Load</b><button id="dclose">Close</button></div>
   <div id="dlist"></div>
 </dialog>
-<dialog id="nm"><div class="dh"><b>Name this card</b></div><div class="bd"><label class="f">Card name (becomes its folder in Dropbox)<input id="nmi" type="text" maxlength="60"></label><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="primary" id="nmy">Create</button></div></dialog>
+<dialog id="nm"><div class="dh"><b>Name this project</b></div><div class="bd"><label class="f">Project name (becomes its folder in Dropbox)<input id="nmi" type="text" maxlength="60"></label><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="primary" id="nmy">Create</button></div></dialog>
 <div id="drop">Drop PNG card to open</div>
 <div id="toast"></div>
 <input type="file" id="file" accept="image/png" hidden>
@@ -197,7 +208,7 @@ function normalize(o){
   if(o.spec&&o.data)return o;
   return{spec:'chara_card_v2',spec_version:'2.0',data:{...o}}; // V1 flat card
 }
-let pending=false,isNew=false,pngBuf=null,imgId='',cname='',lastVer='',asT=0,chain=Promise.resolve(),artSaved=new Set();
+let lastDraftAt=0,pending=false,isNew=false,pngBuf=null,imgId='',cname='',lastVer='',asT=0,chain=Promise.resolve(),artSaved=new Set();
 const FT=[{description:'PNG character card',accept:{'image/png':['.png']}}];
 const pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds())};
@@ -245,11 +256,11 @@ function tip(t){if(!t)return'';const s=el('span',{className:'tip',textContent:'i
 function setState(o){
   png=parsePng(o.buf);pngBuf=o.buf;foldG=[];card=o.card;hadV3=o.hadV3;fname=o.file;isNew=o.isNew;imgId=o.imgId;cname=o.name;
   const d=card.data;d.alternate_greetings=d.alternate_greetings||[];d.first_mes=d.first_mes||'';
-  artSaved=new Set(o.saved?[o.imgId]:[]);lastVer='';
+  artSaved=new Set(o.saved?[o.imgId]:[]);lastVer='';lastDraftAt=Date.now();
   ['save','export','hist'].forEach(i=>$('#'+i).disabled=false);$('#cn').textContent=cname;
   pending=false;renderAll();try{localStorage.setItem('focusink-last',cname)}catch(e){}
 }
-function markDirty(){if(!card||!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,30*60*1000)}
+function markDirty(){if(!card||!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
 const flush=()=>chain=chain.then(saveWorking);        // the single working file is overwritten, never piled up
 async function saveWorking(){
   if(!card||!cname||!pending)return;pending=false;
@@ -257,13 +268,14 @@ async function saveWorking(){
     if(!artSaved.has(imgId)){await S.write(dir(cname)+'/card.png',pngBuf);artSaved.add(imgId)}
     await S.write(dir(cname)+'/working.json',JSON.stringify({v:2,file:fname,isNew,hadV3,savedAt:Date.now(),card}));
     setStat('Saved '+clock(Date.now()));
+    if(Date.now()-lastDraftAt>=30*60*1000&&sig()!==lastVer)await writeDraft(true);   // automatic backup draft, at most one per 30 minutes of work
   }catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000);log('save: '+e.message)}
 }
 function askName(def,taken){return new Promise(res=>{
   const d=$('#nm'),i=$('#nmi'),er=$('#nme');i.value=def;er.textContent='';
   const done=v=>{d.close();res(v)};
   $('#nmy').onclick=()=>{const n=clean(i.value);if(!n){er.textContent='Enter a name.';return}
-    if(taken.has(n.toLowerCase())){er.textContent='That name is taken. Use Load to open it, or pick another.';return}done(n)};
+    if(taken.has(n.toLowerCase())){er.textContent='That name is taken. Use Open project, or pick another.';return}done(n)};
   $('#nmn').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')$('#nmy').click()};d.oncancel=()=>res(null);d.showModal();i.select()})}
 async function load(file){                           // Import a PNG: ask for the card name, then create its folder
   await flush();
@@ -273,14 +285,14 @@ async function load(file){                           // Import a PNG: ask for th
       if(t[0]==='chara')v2=JSON.parse(b64d(t[1]));if(t[0]==='ccv3')v3=JSON.parse(b64d(t[1]))}
     const base=v3||v2;if(!base)throw Error('No character data found in this PNG');
     const c=normalize(base),n=await askName(clean(c.data.nickname||c.data.name||file.name.replace(/\.png$/i,'')),await takenNames());if(!n)return;
-    setState({name:n,buf,card:c,file:file.name,isNew:false,hadV3:!!v3,imgId:'i'+Date.now()});markDirty();await flush();toast('Imported as '+n);
+    setState({name:n,buf,card:c,file:file.name,isNew:false,hadV3:!!v3,imgId:'i'+Date.now()});markDirty();await flush();toast('Imported as project '+n);
   }catch(e){toast(e.message,6000)}
 }
 async function newCard(){
   await flush();
   try{const n=await askName('',await takenNames());if(!n)return;
     setState({name:n,buf:await blankPng(),card:blankCard(),file:n+'.png',isNew:true,hadV3:false,imgId:'i'+Date.now()});markDirty();await flush()}
-  catch(e){toast('Could not start a new card: '+e.message,6000)}
+  catch(e){toast('Could not start a new project: '+e.message,6000)}
 }
 
 /* ---------- New card ---------- */
@@ -317,7 +329,7 @@ function fromST(e){
     insertion_order:e.order??100,priority:e.order??10,position:e.position===0?'before_char':'after_char',extensions:ext};
 }
 async function importLore(file){
-  if(!card){toast('Import or create a card first');return}
+  if(!card){toast('Open or create a project first');return}
   try{
     const j=JSON.parse(await file.text()),src=(j.data&&j.data.character_book)||j.character_book||j;
     const list=Array.isArray(src)?src:Array.isArray(src.entries)?src.entries:src.entries&&typeof src.entries==='object'?Object.values(src.entries):null;
@@ -330,19 +342,19 @@ async function importLore(file){
   }catch(err){toast('Could not read that lorebook file')}
 }
 
-/* ---------- Versions, Load, History ---------- */
+/* ---------- Drafts, Open project, Drafts list ---------- */
 const sig=()=>imgId+JSON.stringify(card);
 async function imgHash(buf){const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('')}
-async function saveVersion(){                        // always a NEW timestamped file, never overwritten
-  if(!card)return false;pending=true;await flush();if(pending)return false;
-  const s=sig();if(s===lastVer){toast('No changes since the last saved version');return true}
-  const t=Date.now();
+async function saveDraft(){if(!card)return false;pending=true;await flush();if(pending)return false;
+  if(sig()===lastVer){toast('No changes since the last draft');return true}return writeDraft(false)}
+async function writeDraft(auto){                     // always a NEW timestamped file, never overwritten
+  const s=sig(),t=Date.now();
   try{
     const hn='img_'+await imgHash(pngBuf)+'.png',bd=dir(cname)+'/backups/';       // an image copy is stored once per distinct image
     if(!(await ls(bd)).some(e=>e.name===hn))await S.write(bd+hn,pngBuf);
-    await S.write(bd+'focusink_'+stamp(t)+'.json',JSON.stringify({v:2,img:hn,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
-    lastVer=s;toast('Version saved '+stamp(t));return true}
-  catch(e){toast('Could not save version: '+e.message,6000);return false}
+    await S.write(bd+'focusink_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify({v:2,img:hn,file:fname,isNew,hadV3,savedAt:t,name:card.data.name||'',card}),true);
+    lastVer=s;lastDraftAt=t;if(!auto)toast('Draft saved '+stamp(t));return true}
+  catch(e){if(!auto)toast('Could not save draft: '+e.message,6000);return false}
 }
 async function openCard(name){
   await flush();
@@ -353,37 +365,78 @@ async function openCard(name){
   }catch(e){toast('Could not open "'+name+'": '+e.message,6000)}
 }
 async function restore(v){
-  if(!await ask('Load this version?','Your current working copy is first saved as a new version, then replaced by '+v.name.replace(/\.json$/,'')+'.','Load'))return;
-  if(!await saveVersion())return;
+  if(!await ask('Open this draft?','The current draft is first saved as a new draft, then replaced by '+draftLabel(v.name)+'.','Open'))return;
+  if(!await saveDraft())return;
   try{
     const j=JSON.parse(await S.read(v.path)),buf=await S.bin(dir(cname)+'/backups/'+j.img);
     setState({name:cname,buf,card:j.card,file:j.file,isNew:j.isNew,hadV3:j.hadV3,imgId:'i'+Date.now()});   // not marked saved: card.png is rewritten with this image
-    markDirty();$('#dlg').close();toast('Version loaded. It is now the working copy.');
-  }catch(e){toast('Could not load version: '+e.message,6000)}
+    markDirty();$('#dlg').close();toast('Draft opened. It is now the current draft.');
+  }catch(e){toast('Could not open draft: '+e.message,6000)}
 }
+const draftLabel=n=>n.replace(/^(focusink|cardmaker)_|(_auto)?\.json$/g,'');
 function dlgOpen(title){$('#dtitle').textContent=title;const b=$('#dlist');b.innerHTML='';b.append(el('div',{className:'empty'},'Loading\u2026'));if(!$('#dlg').open)$('#dlg').showModal();return b}
 async function openLoad(){                           // one row per card: its latest saved state only
-  const b=dlgOpen('Load a card');
+  const b=dlgOpen('Open a project');
   try{
     const dirs=(await ls('/focusink')).filter(e=>e.type==='folder');
     const rows=await Promise.all(dirs.map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='working.json');return{name:e.name,mod:f&&f.modified}}));
     rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
-    if(!rows.length)b.append(el('div',{className:'empty'},'No cards yet. Use Create or Import.'));
+    if(!rows.length)b.append(el('div',{className:'empty'},'No projects yet. Use New project or Import.'));
     rows.forEach(r=>b.append(el('div',{className:'drow'},
-      el('div',{className:'dinfo'},el('b',{title:r.name},r.name+(r.name===cname?' (open)':'')),el('small',{},r.mod?'Updated '+stamp(Date.parse(r.mod)):'No Focusink file yet')),
-      el('button',{textContent:'Load',disabled:!r.mod,onclick:()=>{$('#dlg').close();openCard(r.name)}}))));
+      el('div',{className:'dinfo'},el('b',{title:r.name},r.name+(r.name===cname?' (open)':'')),el('small',{},r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No Focusink file yet')),
+      el('button',{textContent:'Open',disabled:!r.mod,onclick:()=>{$('#dlg').close();openCard(r.name)}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
 }
 async function openHist(){                           // older saved versions of the open card
-  if(!cname)return;const b=dlgOpen('Version history: '+cname);
+  if(!cname)return;const b=dlgOpen('Drafts: '+cname);
   try{
     const l=(await ls(dir(cname)+'/backups')).filter(e=>e.type==='file'&&/^(focusink|cardmaker)_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
-    if(!l.length)b.append(el('div',{className:'empty'},'No saved versions yet. Save version (Ctrl+S) keeps one.'));
+    if(!l.length)b.append(el('div',{className:'empty'},'No drafts yet. The current draft is autosaved; a backup draft is added every 30 minutes of work, or press Save draft (Ctrl+S).'));
     l.forEach(v=>b.append(el('div',{className:'drow'},
-      el('div',{className:'dinfo'},el('b',{},v.name.replace(/^(focusink|cardmaker)_|\.json$/g,''))),
-      el('button',{textContent:'Load',onclick:()=>restore(v)}),
+      el('div',{className:'dinfo'},el('b',{},draftLabel(v.name),/_auto\.json$/.test(v.name)?el('span',{className:'badge'},'auto'):'')),
+      el('button',{textContent:'Open',onclick:()=>restore(v)}),
       el('button',{className:'rm',textContent:'Delete',onclick:async()=>{try{await S.del(v.path);openHist()}catch(e){if(e.message!=='Cancelled')toast(e.message,6000)}}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
+}
+/* ---------- Insert from the other modules ---------- */
+const readJ=async p=>{try{return JSON.parse(await S.read(p))}catch(e){return null}};
+const drow=(title,sub,...btns)=>el('div',{className:'drow'},el('div',{className:'dinfo'},el('b',{title},title),el('small',{},sub)),...btns);
+async function insCover(){                           // the cover Cardsmith saved for a project becomes this card's image
+  if(!card)return toast('Open or create a project first');
+  const b=dlgOpen('Cover from Cardsmith');
+  try{
+    const rows=(await Promise.all((await ls('/cardsmith')).filter(e=>e.type==='folder').map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='cover.png');return f&&{name:e.name,mod:f.modified,path:f.path}}))).filter(Boolean);
+    rows.sort((a,b)=>a.name===cname?-1:b.name===cname?1:(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
+    if(!rows.length)b.append(el('div',{className:'empty'},'No covers yet. In Cardsmith, export a PNG and press Save as project cover.'));
+    rows.forEach(r=>b.append(drow(r.name+(r.name===cname?' (this project)':''),'Cover saved '+stamp(Date.parse(r.mod)),el('button',{textContent:'Use cover',onclick:async()=>{
+      if(!await ask('Replace the card image?','The current image of '+cname+' is replaced by the cover from '+r.name+'. Older drafts keep their own image.','Replace'))return;
+      try{const buf=await S.bin(r.path);$('#dlg').close();await setImage(new File([buf],'cover.png',{type:'image/png'}))}catch(e){toast('Could not read the cover: '+e.message,6000)}}}))));
+  }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
+}
+async function insNote(){                            // a finished note exported by SOULN notes goes into the Author's note field
+  if(!card)return toast('Open or create a project first');
+  const b=dlgOpen("Author's note from SOULN notes");
+  try{
+    const ps=(await Promise.all((await ls('/souln')).filter(e=>e.type==='folder').map(async e=>({name:e.name,ex:await readJ(e.path+'/export.json')})))).filter(p=>p.ex&&p.ex.notes&&p.ex.notes.length);
+    ps.sort((a,b)=>a.name===cname?-1:b.name===cname?1:a.name.localeCompare(b.name));b.innerHTML='';
+    if(!ps.length)b.append(el('div',{className:'empty'},'No SOULN notes yet. Open a project in SOULN notes and press Save draft once.'));
+    const put=(html,add)=>{const d=card.data;d.creator_notes=add&&d.creator_notes?d.creator_notes+'\n'+html:html;renderDefinition();preview();markDirty();$('#dlg').close();toast(add?'Note added to the end':'Author\u2019s note replaced')};
+    ps.forEach(p=>p.ex.notes.forEach(n=>b.append(drow(p.name+' \u00b7 '+n.label+(p.name===cname?' (this project)':''),n.html.length.toLocaleString()+' characters \u00b7 exported '+stamp(p.ex.savedAt),
+      el('button',{textContent:'Replace',onclick:()=>put(n.html,false)}),el('button',{textContent:'Add to end',onclick:()=>put(n.html,true)})))));
+  }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
+}
+async function insLore(){                            // entries from the Archiver library are copied into this project's lorebook
+  if(!card)return toast('Open or create a project first');
+  const b=dlgOpen('Lorebook entries from Archiver'),lib=await readJ('/archiver/lorebook-index.json');b.innerHTML='';
+  if(!lib||!lib.entries||!lib.entries.length){b.append(el('div',{className:'empty'},'The library is empty. In Archiver, open Lorebook library and press Rebuild index.'));return}
+  const q=el('input',{type:'search',placeholder:'Search name, keys, content or project'}),list=el('div'),wrap=el('div',{className:'pick'},q,list);b.append(wrap);
+  const paint=()=>{const t=q.value.trim().toLowerCase();list.innerHTML='';
+    const hit=lib.entries.filter(x=>!t||(x.name+' '+x.card+' '+(x.entry.keys||[]).join(' ')+' '+(x.entry.content||'')).toLowerCase().includes(t));
+    hit.slice(0,80).forEach(x=>list.append(drow(x.name,x.card+' \u00b7 '+((x.entry.keys||[]).join(', ')||'no keys')+(x.entry.constant?' \u00b7 constant':''),el('button',{textContent:'Add',onclick:e=>{
+      const d=card.data,book=d.character_book||(d.character_book={name:'',entries:[],extensions:{}});book.entries=book.entries||[];
+      const n=structuredClone(x.entry);n.id=book.entries.reduce((m,y)=>Math.max(m,Number(y.id)||0),-1)+1;book.entries.push(n);renderLore();markDirty();e.target.textContent='Added';e.target.disabled=true;toast('Entry added to the lorebook')}}))));
+    if(hit.length>80)list.append(el('div',{className:'empty'},'Showing 80 of '+hit.length+'. Refine the search.'));if(!hit.length)list.append(el('div',{className:'empty'},'Nothing matches.'))};
+  q.oninput=paint;paint();
 }
 /* ---------- Export ---------- */
 function makePng(){
@@ -429,11 +482,11 @@ function renderDefinition(){
   const put=(item,key)=>{foldable(item,!!foldD[key],f=>foldD[key]=f);box.append(item)};
   put(el('div',{className:'item'},el('div',{className:'top'},el('b',{},'Image')),
     el('div',{className:'imgrow'},el('img',{className:'thumb',src:thumbURL,alt:'Card image'}),
-      el('button',{textContent:'Change image',onclick:()=>$('#pic').click()}))),'image');
+      el('button',{textContent:'Change image',onclick:()=>$('#pic').click()}),' ',el('button',{textContent:'From Cardsmith',title:'Use the cover saved in Cardsmith',onclick:insCover}))),'image');
   DEF.forEach(([k,label,one])=>{
     const f=el(one?'input':'textarea',one?{type:'text',value:d[k]||''}:{value:d[k]||''});
     f.oninput=()=>{d[k]=f.value;if(!one)grow(f);preview()};
-    put(el('div',{className:'item'},el('div',{className:'top'},el('b',{},label,tip(TIPS[k]))),f),k);
+    put(el('div',{className:'item'},el('div',{className:'top'},el('b',{},label,tip(TIPS[k])),...(k==='creator_notes'?[el('button',{className:'sm',textContent:'From SOULN notes',title:'Insert a finished note from SOULN notes',onclick:insNote})]:[])),f),k);
   });
   box.querySelectorAll('textarea').forEach(grow);syncNav();
 }
@@ -498,7 +551,7 @@ function renderLore(){
   const book=d.character_book;
   if(!book){
     box.append(el('div',{className:'empty'},'This card has no attached lorebook.',el('br'),el('br'),
-      el('button',{textContent:'Create lorebook',onclick:()=>{d.character_book={name:'',entries:[],extensions:{}};renderLore()}}),' ',el('button',{textContent:'Import lorebook',onclick:()=>$('#lbfile').click()})));
+      el('button',{textContent:'Create lorebook',onclick:()=>{d.character_book={name:'',entries:[],extensions:{}};renderLore()}}),' ',el('button',{textContent:'From Archiver',onclick:insLore}),' ',el('button',{textContent:'Import lorebook',onclick:()=>$('#lbfile').click()})));
     return;
   }
   book.entries=book.entries||[];
@@ -537,7 +590,7 @@ function renderLore(){
     foldable(item,foldE.has(e),f=>f?foldE.add(e):foldE.delete(e));box.append(item);
   });
   box.append(el('button',{textContent:'Add entry',onclick:()=>{
-    const n=entryDefaults();n.id=book.entries.reduce((m,x)=>Math.max(m,Number(x.id)||0),-1)+1;book.entries.push(n);renderLore();box.scrollTop=box.scrollHeight}}),' ',el('button',{textContent:'Import lorebook',onclick:()=>$('#lbfile').click()}));
+    const n=entryDefaults();n.id=book.entries.reduce((m,x)=>Math.max(m,Number(x.id)||0),-1)+1;book.entries.push(n);renderLore();box.scrollTop=box.scrollHeight}}),' ',el('button',{textContent:'From Archiver',title:'Insert entries from the Archiver lorebook library',onclick:insLore}),' ',el('button',{textContent:'Import lorebook',onclick:()=>$('#lbfile').click()}));
   box.querySelectorAll('textarea').forEach(grow);syncNav();
 }
 
@@ -637,13 +690,13 @@ $('#new').onclick=()=>newCard();
 $('#lbfile').onchange=e=>{if(e.target.files[0])importLore(e.target.files[0]);e.target.value=''};
 $('#pic').onchange=e=>{if(e.target.files[0])setImage(e.target.files[0]);e.target.value=''};
 $('#file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
-$('#save').onclick=()=>saveVersion();
+$('#save').onclick=()=>saveDraft();
 $('#load').onclick=openLoad;
 $('#hist').onclick=openHist;
 $('#dclose').onclick=()=>$('#dlg').close();
 $('#dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 $('#export').onclick=exportCard;
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveVersion()}});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveDraft()}});
 let dc=0;
 addEventListener('dragenter',e=>{e.preventDefault();dc++;$('#drop').classList.add('on')});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').classList.remove('on')}});
