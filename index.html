@@ -38,6 +38,241 @@ body.sc .brand span,body.sc .mh span,body.sc .mh .ch,body.sc #foot span,body.sc 
 body.sc .sub{display:block;margin:0 0 6px;padding:0;border:0}
 body.sc .sub button{justify-content:center;padding:8px 0}
 #col{display:flex;flex-direction:column;flex:1;min-width:0}
+#side .brand span{flex:1}
+#side .brand button{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:none;font-size:16px;color:var(--ac);flex:none}
+#side .brand button:hover{background:var(--hov)}
+body.sc .brand{flex-direction:column;gap:2px;padding:10px 0 6px}
+#edge{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:15;width:18px;height:56px;padding:0;border-radius:0 10px 10px 0;border-left:0;opacity:.5;color:var(--ac)}
+#edge:hover{opacity:1}
+#err{display:none;background:color-mix(in srgb,var(--dg) 12%,var(--pn));border-bottom:1px solid var(--dg);padding:10px 14px;gap:10px;align-items:center;flex-wrap:wrap}
+#err.on{display:flex}#err p{margin:0;flex:1;min-width:200px}
+#view{flex:1;min-height:0;position:relative;overflow:auto}
+#view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.empty{max-width:440px;margin:12vh auto;padding:0 20px;color:var(--mu)}
+.empty h2{color:var(--ink);font-size:18px;margin:0 0 6px}
+.empty code{background:var(--hov);padding:1px 6px;border-radius:4px}
+.set{max-width:640px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin-bottom:16px;overflow:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mu);padding:8px 14px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ac);font-weight:600}
+.fld{margin:0 0 14px}
+.fld label{display:flex;align-items:center;gap:6px;color:var(--mu);margin-bottom:4px}
+.fld input,.fld select{width:100%;padding:7px 9px;border:1px solid var(--ln);border-radius:6px;background:var(--pn)}
+.tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border-radius:50%;font-size:11px;font-style:italic;color:var(--mu)}
+.tip::after{content:attr(data-tip);position:absolute;left:0;top:22px;width:min(280px,70vw);background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-style:normal;font-size:12.5px;line-height:1.4;z-index:30;display:none;text-align:left}
+.tip:hover::after,.tip:focus::after{display:block}
+.mrow{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ln)}
+.mrow b{flex:1}.mrow small{color:var(--mu)}
+.ok{color:#1a7f4b}.no{color:var(--mu)}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:var(--ink);width:min(400px,92vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 6px;font-size:16px}dialog p{margin:0 0 16px;color:var(--mu)}
+dialog .r{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.on{opacity:1}
+@media(max-width:760px){#edge{display:block}body.so #edge{display:none}#side{position:fixed;z-index:20;inset:0 auto 0 0;transform:translateX(-100%);transition:transform .15s}body.so #side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}body.sc #side{width:236px}body.sc .brand span,body.sc .mh span,body.sc .mh .ch,body.sc #foot span{display:inline}body.sc .mh+.sub{display:none;margin:0 0 6px 20px;padding-left:12px;border-left:1px solid var(--ln)}body.sc .mh[aria-expanded=true]+.sub{display:block}body.sc .sub button{justify-content:flex-start;padding:6px 8px}body.sc .sub button span{display:inline}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside id="side" aria-label="Modules">
+  <div class="brand"><button id="burger" aria-label="Collapse or expand the menu" title="Menu">☰</button><span>Hub</span><button id="theme" aria-label="Toggle light or dark" title="Light / dark">◐</button></div>
+  <nav id="nav"></nav>
+  <div id="foot"><div class="mh" style="padding:0"><button class="mh" id="gset" style="border:0"><i>⚙</i><span>Settings</span></button></div></div>
+</aside>
+<button id="edge" aria-label="Open menu" title="Menu">›</button>
+<div id="col">
+  <div id="err" role="alert"><p id="errm"></p><button class="pri" id="errc">Copy error report</button><button id="errr">Reload module</button><button id="errx">Dismiss</button></div>
+  <main id="view"></main>
+</div>
+<dialog id="cf"><h3 id="cft"></h3><p id="cfp"></p><div class="r"><button id="cfn">Cancel</button><button class="pri" id="cfy">Confirm</button></div></dialog>
+<div id="toast"></div>
+<script>
+/* ===== Module registry: add or remove a line to add or remove a module ===== */
+/* [id, label, path, needs, icon] */
+const MODS=[
+ {id:'home',icon:'◈',name:'Home',sub:[['todo','To-do','modules/todo/index.html','llm, storage','✓'],['cal','Calendar','modules/calendar/index.html','llm, storage','▦']]},
+ {id:'rp',icon:'✦',name:'RP card creation',sub:[['focusink','Focusink','modules/focusink/index.html','storage','✎'],['souln','SOULN notes','modules/souln/index.html','storage','◧'],['cardsmith','Cardsmith','modules/cardsmith/index.html','storage','▣'],['archiver','Archiver','modules/archiver/index.html','storage, image host','❏']]},
+ {id:'stocks',icon:'▲',name:'Stock market',sub:[['invest','Current investments','modules/stocks/index.html','market data','◭'],['news','News','modules/stocks/news.html','market data, llm','≣']]}
+];
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const LOG=[];const log=m=>{LOG.push(new Date().toISOString().slice(11,19)+' '+m);if(LOG.length>30)LOG.shift()};
+let ST={};try{ST=JSON.parse(localStorage.getItem('hub-settings')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('hub-settings',JSON.stringify(ST))}catch(e){}};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ===== Theme and text size ===== */
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function theme(){const t=ST.theme||(mq.matches?'dark':'light');document.documentElement.dataset.theme=t;document.documentElement.style.setProperty('--fs',(ST.fs||14)+'px');
+ document.querySelectorAll('iframe').forEach(f=>{try{f.contentDocument.documentElement.dataset.theme=t}catch(e){}})}
+$('#theme').onclick=()=>{ST.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';save();theme()};
+mq.onchange=theme;theme();
+
+/* ===== Confirmation popup (every action a module wants to take goes through here) ===== */
+function ask(title,detail,yes){return new Promise(res=>{const d=$('#cf');$('#cft').textContent=title;$('#cfp').textContent=detail||'';$('#cfy').textContent=yes||'Confirm';
+ const done=v=>{d.close();res(v)};$('#cfy').onclick=()=>done(true);$('#cfn').onclick=()=>done(false);d.oncancel=()=>res(false);d.showModal()})}
+
+/* ===== Error report (copied by hand, never sent anywhere) ===== */
+let cur=null,lastErr=null;
+function report(){
+ const secrets=Object.entries(ST).filter(([k,v])=>/key|token/i.test(k)&&String(v).length>=8).map(([,v])=>String(v));
+ let t=['HUB ERROR REPORT','Time: '+new Date().toISOString(),'Module: '+(cur?cur.name+' ('+cur.src+')':'shell'),'Message: '+lastErr.msg,'Stack: '+(lastErr.stack||'none'),'Recent log:',...LOG,'Browser: '+navigator.userAgent,'Screen: '+innerWidth+'x'+innerHeight].join('\n');
+ secrets.forEach(s=>t=t.split(s).join('[removed]'));return t}
+function fail(e){const msg=String((e&&e.message)||e||'Unknown error');lastErr={msg,stack:e&&e.stack};log('ERROR '+msg);
+ $('#errm').textContent=(cur?cur.name:'The app')+' hit an error: '+msg.slice(0,160)+'. Other modules still work.';$('#err').classList.add('on')}
+addEventListener('error',e=>fail(e.error||e.message));
+addEventListener('unhandledrejection',e=>fail(e.reason));
+$('#errx').onclick=()=>$('#err').classList.remove('on');
+$('#errr').onclick=()=>{$('#err').classList.remove('on');cur?open(cur.id):0};
+$('#errc').onclick=async()=>{const t=report();try{await navigator.clipboard.writeText(t)}catch(e){const a=el('textarea',{value:t});document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('Report copied. Paste it to Claude.')};
+
+/* ===== Sidebar ===== */
+const SEC=[];MODS.forEach(m=>m.sub.forEach(s=>SEC.push({id:s[0],name:s[1],src:s[2],needs:s[3],icon:s[4],group:m.name,gid:m.id})));
+function buildNav(){const n=$('#nav');n.innerHTML='';
+ MODS.forEach(m=>{const h=el('button',{className:'mh'},el('i',{},m.icon),el('span',{},m.name),el('b',{className:'ch'},'›'));
+  h.setAttribute('aria-expanded',m.id==='home');h.title=m.name;
+  h.onclick=()=>{const o=h.getAttribute('aria-expanded')==='true';if(document.body.classList.contains('sc')&&!matchMedia('(max-width:760px)').matches){document.body.classList.remove('sc')}h.setAttribute('aria-expanded',!o)};
+  const s=el('div',{className:'sub'});m.sub.forEach(x=>{const b=el('button',{title:x[1]},el('i',{},x[4]||'•'),el('span',{},x[1]));b.dataset.id=x[0];b.onclick=()=>open(x[0]);s.append(b)});n.append(h,s)})}
+$('#edge').onclick=()=>document.body.classList.add('so');
+$('#burger').onclick=()=>{if(matchMedia('(max-width:760px)').matches)document.body.classList.toggle('so');else document.body.classList.toggle('sc')};
+
+/* ===== Module loader: each module runs in its own frame, so one crash cannot take down the rest ===== */
+async function open(id){
+ const s=SEC.find(x=>x.id===id);if(!s)return;cur=s;$('#err').classList.remove('on');document.body.classList.remove('so');
+ document.querySelectorAll('.sub button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+ const v=$('#view');v.innerHTML='';log('open '+id);
+ let ok=false;try{ok=(await fetch(s.src,{method:'HEAD'})).ok}catch(e){}
+ if(cur!==s)return;
+ if(!ok){v.append(el('div',{className:'empty'},el('h2',{},s.name+' isn’t installed yet'),el('p',{},'This module will load from ',el('code',{},s.src),'. Add its folder there and it appears here on its own. Nothing else is affected.')));return}
+ const f=el('iframe',{src:s.src,title:s.name});f.sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals';
+ f.onload=()=>{try{const w=f.contentWindow;w.addEventListener('error',e=>fail(e.error||e.message));w.addEventListener('unhandledrejection',e=>fail(e.reason));f.contentDocument.documentElement.dataset.theme=document.documentElement.dataset.theme}catch(e){}};
+ v.append(f)}
+/* Host API for modules: window.parent.postMessage({hub:'confirm',id,title,detail},'*') answers with {hub:'confirm-result',id,ok} */
+addEventListener('message',async e=>{const d=e.data;if(!d||!d.hub)return;
+ if(d.hub==='confirm'){const ok=await ask(d.title,d.detail,d.yes);e.source.postMessage({hub:'confirm-result',id:d.id,ok},'*')}
+ else if(d.hub==='storage'){/* modules call: {hub:'storage',id,op:'list'|'read'|'write',path,data,add,binary} */
+  try{if(d.op==='delete'&&!await ask('Delete from Dropbox?',d.path,'Delete'))throw Error('Cancelled');e.source.postMessage({hub:'storage-result',id:d.id,ok:true,data:await dbx(d.op,d)},'*')}catch(x){log('storage '+d.op+' '+d.path+': '+x.message);e.source.postMessage({hub:'storage-result',id:d.id,ok:false,error:x.message},'*')}}
+ else if(d.hub==='error')fail(d.error);else if(d.hub==='log')log(String(d.msg));else if(d.hub==='toast')toast(String(d.msg))});
+
+/* ===== Settings ===== */
+const TIPS={
+ theme:`Light or dark look for the whole app. “Auto” follows your device.`,
+ fs:`Text size in pixels for the app’s own screens. 14 is the default.`,
+ dbKey:`An “app key” from Dropbox’s developer page, created with “App folder” access. That setting lets this app see one folder in your Dropbox and nothing else.`,
+ fiKey:`Your freeimage.host API key, used only to upload images you choose to publish. Saved only on this device.`,
+ claudeKey:`A secret code that lets this app ask Claude questions. Create one at console.anthropic.com. It is saved only in this browser on this device and is never uploaded. API use is billed separately from a Claude chat subscription.`,
+ claudeModel:`Which Claude model to use. Larger models write better but cost more per request.`,
+ nanoKey:`Your NanoGPT API key. Also saved only on this device.`,
+ nanoBase:`The web address the app sends NanoGPT requests to. Copy it from NanoGPT’s API documentation.`,
+ nanoModel:`The model name to request from NanoGPT. Cheaper models suit small jobs like tag cleanup.`,
+ cap:`A monthly spending limit in dollars. Once AI features exist, the app will stop AI calls when its estimate reaches this number. Nothing uses AI yet.`
+};
+const TABS={
+ General:[['theme','Appearance','select',['','Auto','light','Light','dark','Dark']],['fs','Text size','number']],
+ Storage:[['dbKey','Dropbox app key','password'],['fiKey','freeimage.host API key','password']],
+ 'AI providers':[['claudeKey','Claude API key','password'],['claudeModel','Claude model','text'],['nanoKey','NanoGPT API key','password'],['nanoBase','NanoGPT address','text'],['nanoModel','NanoGPT model','text'],['cap','Monthly cap (USD)','number']]
+};
+let tab='General';
+function settings(){cur=null;$('#err').classList.remove('on');document.querySelectorAll('.sub button').forEach(b=>b.classList.remove('on'));
+ const v=$('#view');v.innerHTML='';const w=el('div',{className:'set'}),tb=el('div',{className:'tabs'});
+ [...Object.keys(TABS),'Modules'].forEach(t=>tb.append(el('button',{textContent:t,className:t===tab?'on':'',onclick:()=>{tab=t;settings()}})));w.append(tb);
+ if(tab==='Modules'){SEC.forEach(s=>{const b=el('span',{className:'no'},'checking…');w.append(el('div',{className:'mrow'},el('b',{},s.name),el('small',{},'needs: '+s.needs),b));
+   fetch(s.src,{method:'HEAD'}).then(r=>{b.textContent=r.ok?'installed':'not installed';b.className=r.ok?'ok':'no'}).catch(()=>{b.textContent='not installed'})});
+  w.append(el('p',{className:'no'},'Modules only receive what is listed under “needs”. Every action they propose goes through a confirmation popup first.'))}
+ else{TABS[tab].forEach(([k,l,type,opts])=>{let inp;
+   if(type==='select'){inp=el('select');for(let i=0;i<opts.length;i+=2)inp.append(el('option',{value:opts[i],textContent:opts[i+1]}));inp.value=ST[k]||''}
+   else inp=el('input',{type,value:ST[k]??'',autocomplete:'off'});
+   inp.oninput=inp.onchange=()=>{ST[k]=type==='number'?Number(inp.value)||0:inp.value;save();if(k==='theme'||k==='fs')theme()};
+   const tip=el('button',{className:'tip',type:'button',textContent:'i','aria-label':'Explain '+l});tip.dataset.tip=TIPS[k]||'';
+   w.append(el('div',{className:'fld'},el('label',{},l,tip),inp))});
+  if(tab==='Storage')dbUI(w);
+  if(tab==='AI providers'){w.append(el('button',{textContent:'Test NanoGPT',onclick:async()=>{if(!ST.nanoKey||!ST.nanoBase){toast('Enter the NanoGPT key and address first');return}try{const x=await fetch(ST.nanoBase.replace(/\/$/,'')+'/models',{headers:{Authorization:'Bearer '+ST.nanoKey}});toast(x.ok?'NanoGPT reachable':'NanoGPT answered with error '+x.status)}catch(e){toast('Blocked or unreachable: check the address, or the browser may be refusing the request')}}}),' ',el('button',{className:'danger',textContent:'Clear saved keys',onclick:async()=>{if(await ask('Clear all saved keys?','Removes every API key from this device. You can type them in again later.','Clear keys')){['dbKey','dbToken','fiKey','claudeKey','nanoKey'].forEach(k=>delete ST[k]);save();settings();toast('Keys cleared')}}}))}}
+ v.append(w)}
+$('#gset').onclick=()=>{document.body.classList.remove('so');settings()};
+
+/* ===== Dropbox: sign-in with PKCE (no secret stored anywhere) ===== */
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const form=o=>new URLSearchParams(o).toString();
+async function dbStart(){
+ if(!ST.dbKey){toast('Enter the Dropbox app key first');return}
+ const v=b64u(crypto.getRandomValues(new Uint8Array(48))),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ localStorage.setItem('hub-pkce',v);
+ location.href='https://www.dropbox.com/oauth2/authorize?'+form({client_id:ST.dbKey,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:REDIR})}
+async function tokenCall(o){
+ const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form({client_id:ST.dbKey,...o})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error('Dropbox sign-in failed: '+(j.error_description||j.error||r.status));return j}
+async function dbFinish(code){const j=await tokenCall({grant_type:'authorization_code',code,code_verifier:localStorage.getItem('hub-pkce')||'',redirect_uri:REDIR});
+ ST.dbToken=j.refresh_token;save();localStorage.removeItem('hub-pkce')}
+let acc=null,accExp=0;
+async function dbAccess(){if(acc&&Date.now()<accExp)return acc;if(!ST.dbToken)throw Error('Dropbox is not connected. Open Settings > Storage.');
+ const j=await tokenCall({grant_type:'refresh_token',refresh_token:ST.dbToken});acc=j.access_token;accExp=Date.now()+(j.expires_in-120)*1000;return acc}
+const jh=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+async function dbx(op,a){
+ const H={Authorization:'Bearer '+await dbAccess()},p=a.path==='/'?'':a.path||'';let r;
+ if(op==='list')r=await fetch('https://api.dropboxapi.com/2/files/list_folder',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({path:p,limit:2000})});
+ else if(op==='read')r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p})}});
+ else if(op==='write')r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{...H,'Dropbox-API-Arg':jh({path:p,mode:a.add?'add':'overwrite',mute:true}),'Content-Type':'application/octet-stream'},body:a.data});
+ else if(op==='delete')r=await fetch('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({path:p})});
+ else throw Error('Unknown storage action: '+op);
+ if(!r.ok)throw Error('Dropbox '+op+' failed ('+r.status+'): '+(await r.text()).slice(0,200));
+ if(op==='read')return a.binary?await r.arrayBuffer():await r.text();
+ const j=await r.json();return op==='list'?j.entries.map(e=>({name:e.name,path:e.path_display,type:e['.tag'],size:e.size,modified:e.server_modified})):{path:op==='delete'?p:j.path_display}}
+function dbUI(w){
+ w.append(el('p',{className:'no'},ST.dbToken?'Connected to Dropbox.':'Not connected.'),
+  el('p',{className:'no'},'Register this exact address as the redirect in Dropbox: ',el('code',{},REDIR)),
+  el('button',{className:'pri',textContent:ST.dbToken?'Reconnect':'Connect Dropbox',onclick:dbStart}),' ',
+  el('button',{textContent:'Test connection',disabled:!ST.dbToken,onclick:async()=>{try{const l=await dbx('list',{path:''});toast('Connected. '+l.length+' items in the app folder')}catch(x){fail(x)}}}),' ',
+  el('button',{className:'danger',textContent:'Disconnect',disabled:!ST.dbToken,onclick:async()=>{if(await ask('Disconnect Dropbox?','Removes the sign-in from this device. Your files in Dropbox stay untouched.','Disconnect')){delete ST.dbToken;acc=null;save();settings()}}}))}
+
+buildNav();
+const Q=new URLSearchParams(location.search);
+if(Q.get('error'))fail(Error(Q.get('error_description')||Q.get('error')));
+if(Q.get('code')){history.replaceState({},'',location.pathname);dbFinish(Q.get('code')).then(()=>{tab='Storage';settings();toast('Dropbox connected')}).catch(fail)}
+open('todo');
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hub</title>
+<style>
+:root{--bg:#f4f6f9;--pn:#fff;--ink:#161a22;--mu:#667085;--ln:#e2e6ec;--ac:#2a4fd6;--act:#fff;--hov:#eaeef6;--dg:#b3261e;--fs:14px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1014;--pn:#161920;--ink:#e7e9ee;--mu:#8a93a3;--ln:#252a33;--ac:#7f9cff;--act:#0b1024;--hov:#1d222c;--dg:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;background:var(--bg);color:var(--ink);font:var(--fs)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--pn);border-radius:6px;padding:6px 12px}
+button:hover:not(:disabled){border-color:var(--ac)}
+button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.danger{color:var(--dg)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#side{width:236px;flex:none;background:var(--pn);border-right:1px solid var(--ln);display:flex;flex-direction:column;transition:width .15s}
+#side .brand{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;font-weight:700;letter-spacing:.3px}
+#side .brand i{font-style:normal;color:var(--ac);font-size:18px;width:28px;text-align:center}
+#nav{flex:1;overflow:auto;padding:4px 8px}
+.mh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 6px;border-radius:6px;font-weight:600}
+.mh:hover{background:var(--hov)}
+.mh i{font-style:normal;width:28px;text-align:center;color:var(--ac)}
+.mh .ch{margin-left:auto;color:var(--mu);transition:transform .15s}
+.mh[aria-expanded=true] .ch{transform:rotate(90deg)}
+.sub{display:none;margin:0 0 6px 20px;padding-left:12px;border-left:1px solid var(--ln)}
+.mh[aria-expanded=true]+.sub{display:block}
+.sub button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px;color:var(--mu)}
+.sub button i{font-style:normal;width:20px;text-align:center;flex:none}
+.sub button:hover{background:var(--hov);color:var(--ink)}
+.sub button.on{color:var(--ac);background:var(--hov);font-weight:600}
+#foot{border-top:1px solid var(--ln);padding:8px}
+body.sc #side{width:58px}
+body.sc .brand span,body.sc .mh span,body.sc .mh .ch,body.sc #foot span,body.sc .sub button span{display:none}
+body.sc .sub{display:block;margin:0 0 6px;padding:0;border:0}
+body.sc .sub button{justify-content:center;padding:8px 0}
+#col{display:flex;flex-direction:column;flex:1;min-width:0}
 #top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--ln);background:var(--pn)}
 #top h1{font-size:15px;margin:0;flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #err{display:none;background:color-mix(in srgb,var(--dg) 12%,var(--pn));border-bottom:1px solid var(--dg);padding:10px 14px;gap:10px;align-items:center;flex-wrap:wrap}
