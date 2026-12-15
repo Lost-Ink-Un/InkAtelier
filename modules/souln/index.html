@@ -307,9 +307,11 @@ function markDirty(){if(!cname)return;pending=true;setStat('Unsaved changes');cl
 function flush(){return chain=chain.then(saveWorking);}   // one working file, overwritten
 async function saveWorking(){
   if(!cname||!pending)return;pending=false;
-  try{await ST.write(dir(cname)+'/authornotes.json',JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));}
+  try{await ST.write(dir(cname)+'/authornotes.json',JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));
+    try{await ST.write(dir(cname)+'/export.json',JSON.stringify({v:1,savedAt:Date.now(),notes:exportAll()}));}catch(e2){}}   // finished HTML of every note, for the Archiver to copy
   catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000);}
 }
+function exportAll(){var keep=S,o=[];C.forEach(function(c,i){S=c;var lb=c.label||('Card '+(i+1));try{o.push({label:lb,html:build(source(false),T).html});}catch(e){o.push({label:lb,html:''});}});S=keep;return o;}
 function sig(){return JSON.stringify([T,C]);}
 async function saveVersion(){
   if(!cname)return false;pending=true;await flush();if(pending)return false;
