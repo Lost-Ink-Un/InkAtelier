@@ -48,7 +48,7 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 </style>
 </head>
 <body>
-<header><b id="cn">No project open</b><span id="stat">Design freely, then press Save to name the project</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New project" aria-label="New project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a project" aria-label="Open project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" title="Save a draft now (Ctrl+S). If no project is open yet, this names and saves the design as a new project. The current draft is also autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this project" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
+<header><b id="cn">No cover open</b><span id="stat">Design freely, then press Save to name it</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New cover" aria-label="New cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a cover" aria-label="Open cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" title="Save a draft now (Ctrl+S). If no cover is open yet, this names and saves the design as a new cover. The current draft is also autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this cover" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
 <div class="app">
 <aside class="panel">
 <div class="tabs" role="group" aria-label="Template"><button data-tpl="cover">Cover</button><button data-tpl="quote">Quote</button><button data-tpl="trade">Trading</button></div>
@@ -104,7 +104,7 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 </div>
 
 <dialog id="dlg"><div class="dh"><b id="dtitle"></b><button id="dclose">Close</button></div><div class="dbd" id="dlist"></div></dialog>
-<dialog id="nm"><div class="dh"><b>Name this card</b></div><div class="dbd"><label>Card name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="pri" id="nmy">Create</button></div></dialog>
+<dialog id="nm"><div class="dh"><b>Name this cover</b></div><div class="dbd"><label>Cover name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="pri" id="nmy">Create</button></div></dialog>
 <dialog id="exd"><div class="dh"><b>Export</b><button id="exClose">Close</button></div><div class="dbd">
 <div class="exg"><button id="xPng">PNG<br><small>clean, no animated effects</small></button><button id="xPngFx">PNG with effects<br><small>effects frozen on one frame</small></button><button id="xGif">GIF<br><small>animated, widest support</small></button><button id="xWebp">WebP<br><small>animated, smaller and sharper</small></button></div>
 <p class="hint" id="exMsg" style="max-width:none">Pick a format.</p><div class="res" id="exRes"></div></div></dialog>
@@ -309,10 +309,10 @@ let lastUrl='';
 function showResult(blob,name){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(blob);
   $('#exRes').innerHTML=`<img alt="Export" src="${lastUrl}"><p><a class="dl" href="${lastUrl}" download="${esc(name)}">Download ${esc(name)}</a></p><p class="hint" style="max-width:none">${(blob.size/1024).toFixed(0)} KB. On a tablet, press and hold the picture to save it.</p>`;
-  if(blob.type==='image/png'&&inHub){const bt=document.createElement('button');bt.className='pri';bt.textContent='Save as project cover';
-    bt.title='Keeps this PNG in the project so Focusink can use it as the card image';
-    bt.onclick=async()=>{if(!cname){bt.textContent='Press Save first to name this project';return}
-      bt.disabled=true;try{await ST.write(dir(cname)+'/cover.png',await blob.arrayBuffer());bt.textContent='Cover saved for '+cname+'. Use it from Focusink.'}
+  if(blob.type==='image/png'&&inHub){const bt=document.createElement('button');bt.className='pri';bt.textContent='Save cover for Focusink';
+    bt.title='Keeps this PNG so Focusink can use it as a card image';
+    bt.onclick=async()=>{if(!cname){bt.textContent='Press Save first to name this cover';return}
+      bt.disabled=true;try{await ST.write(dir(cname)+'/cover.png',await blob.arrayBuffer());bt.textContent='Saved. Use it from Focusink (From Cardsmith).'}
       catch(e){bt.textContent='Could not save: '+e.message;bt.disabled=false}};
     $('#exRes').append(bt)}
 }
@@ -353,13 +353,12 @@ const ls=async p=>{try{return await ST.list(p)}catch(e){if(/not_found/.test(e.me
 const pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds())};
 const clock=t=>pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());
-const FOCUS=['/focusink'];/* Focusink's projects, listed so a project can be started here */
 const dir=n=>'/cardsmith/'+n,fsafe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
 const setStat=t=>{$('#stat').textContent=t};
 let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2400)}
 let lastDraftAt=0;
 const payload=()=>({v:1,S,savedAt:Date.now()});
-function markDirty(){if(!cname){setStat(inHub?'Not saved yet. Press Save to name this project':'Open this inside the hub app');return}pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
+function markDirty(){if(!cname){setStat(inHub?'Not saved yet. Press Save to name this cover':'Open this inside the hub app');return}pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
 const flush=()=>chain=chain.then(saveWorking);
 async function saveWorking(){
   if(!cname||!pending)return;pending=false;
@@ -372,11 +371,11 @@ async function adopt(){
   if(!inHub){toast('Open this inside the hub app');return false}
   try{const t=new Set((await ls('/cardsmith')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase())),n=await askName(t);if(!n)return false;
     cname=n;lastVer='';lastDraftAt=Date.now();$('#cn').textContent=n;$('#hHist').disabled=false;try{localStorage.setItem('cardsmith-last',n)}catch(e){}
-    pending=true;await flush();if(pending)return false;toast('Saved as new project “'+n+'”');return true}
+    pending=true;await flush();if(pending)return false;toast('Saved as new cover “'+n+'”');return true}
   catch(e){toast('Could not save: '+e.message,6000);return false}
 }
 const unsavedNew=()=>!cname&&sig()!==JSON.stringify(DEFAULT);
-const discardOk=async()=>!unsavedNew()||hask('Discard this design?','It has not been saved to a project yet. Use Save first to keep it.','Discard');
+const discardOk=async()=>!unsavedNew()||hask('Discard this design?','It has not been saved yet. Use Save first to keep it.','Discard');
 async function saveDraft(){
   if(!cname)return adopt();pending=true;await flush();if(pending)return false;
   if(sig()===lastVer){toast('No changes since the last draft');return true}
@@ -402,16 +401,16 @@ function dlgOpen(title){$('#dtitle').textContent=title;$('#dlist').innerHTML='<d
 function row(name,small,btns){const r=document.createElement('div');r.className='drow';const i=document.createElement('div');i.className='dinfo';i.innerHTML='<b></b><small></small>';i.firstChild.textContent=name;i.lastChild.textContent=small;r.appendChild(i);btns.forEach(b=>r.appendChild(b));return r}
 function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
 async function openLoad(){
-  const b=dlgOpen('Open a project');
+  const b=dlgOpen('Open a cover');
   try{
-    const own=await ls('/cardsmith'),cm=(await Promise.all(FOCUS.map(ls))).flat(),m={};
-    cm.concat(own).forEach(e=>{if(e.type==='folder')m[e.name]=m[e.name]||{name:e.name}});
+    const own=await ls('/cardsmith'),m={};
+    own.forEach(e=>{if(e.type==='folder')m[e.name]={name:e.name}});
     await Promise.all(own.filter(e=>e.type==='folder').map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='cardsmith.json');if(f)m[e.name].mod=f.modified}));
-    const rows=Object.values(m);
+    const rows=Object.values(m).filter(r=>r.mod);
     rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No projects yet. Use New project, or start one from a Focusink card.</div>';
+    if(!rows.length)b.innerHTML='<div class="empty">No covers yet. Use New cover.</div>';
     rows.forEach(r=>b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No design yet',
-      [btn(r.mod?'Open':'Start',async()=>{if(!await discardOk())return;$('#dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush()}})])));
+      [btn('Open',async()=>{if(!await discardOk())return;$('#dlg').close();openCard(r.name)})])));
   }catch(e){b.textContent=e.message}
 }
 async function openHist(){
@@ -431,7 +430,7 @@ async function restore(v,nm){
 }
 function askName(taken){return new Promise(res=>{
   const d=$('#nm'),i=$('#nmi'),er=$('#nme');i.value='';er.textContent='';const done=v=>{d.close();res(v)};
-  $('#nmy').onclick=()=>{const n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return}if(taken.has(n.toLowerCase())){er.textContent='That project exists. Use Open project, or pick another name.';return}done(n)};
+  $('#nmy').onclick=()=>{const n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return}if(taken.has(n.toLowerCase())){er.textContent='That cover exists. Use Open cover, or pick another name.';return}done(n)};
   $('#nmn').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')$('#nmy').click()};d.oncancel=()=>res(null);d.showModal();i.select()})}
 async function newCard(){
   if(!await discardOk())return;await flush();
