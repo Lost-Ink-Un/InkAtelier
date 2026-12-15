@@ -62,7 +62,7 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </style>
 </head>
 <body>
-<header><b id="cn">No project open</b><span id="stat">Open a project, or start a new one</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New project" aria-label="New project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a project" aria-label="Open project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" disabled title="Save a draft now (Ctrl+S). The current draft is autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this project" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
+<header><b id="cn">No note set open</b><span id="stat">Open a note set, or start a new one</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New note set" aria-label="New note set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a note set" aria-label="Open note set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" disabled title="Save a draft now (Ctrl+S). The current draft is autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this note set" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
 <main id="main">
 <div style="min-width:0">
 <section><h2>Layout</h2><button data-a="layout" data-v="split" id="bSplit">Split (profile / preview)</button><button data-a="layout" data-v="stacked" id="bStack">Stacked (author's note)</button>
@@ -84,7 +84,7 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </div>
 </main>
 <dialog id="dlg"><div class="dh"><b id="dtitle"></b><button id="dclose">Close</button></div><div id="dlist"></div></dialog>
-<dialog id="nm"><div class="dh"><b>Name this card</b></div><div class="bd"><label>Card name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="go" id="nmy">Create</button></div></dialog>
+<dialog id="nm"><div class="dh"><b>Name this note set</b></div><div class="bd"><label>Note set name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="go" id="nmy">Create</button></div></dialog>
 <div id="toast"></div>
 <div id="modal" hidden><div class="mbox"><p id="mText"></p><button id="mNo">Cancel</button><button class="go" id="mYes">Delete</button></div></div>
 <div id="fmt"><span class="lbl">Text</span>
@@ -345,16 +345,16 @@ function row(name,small,btns){var r=document.createElement('div');r.className='d
   i.innerHTML='<b></b><small></small>';i.firstChild.textContent=name;i.lastChild.textContent=small;r.appendChild(i);btns.forEach(function(b){r.appendChild(b);});return r;}
 function btn(t,fn,cls){var b=document.createElement('button');b.textContent=t;b.onclick=fn;if(cls)b.className=cls;return b;}
 async function openLoad(){
-  var b=dlgOpen('Open a project');
+  var b=dlgOpen('Open a note set');
   try{
-    var own=await ls('/souln'),cm=await ls('/focusink'),m={};
-    cm.concat(own).forEach(function(e){if(e.type==='folder')m[e.name]=m[e.name]||{name:e.name};});
+    var own=await ls('/souln'),m={};
+    own.forEach(function(e){if(e.type==='folder')m[e.name]={name:e.name};});
     await Promise.all(own.filter(function(e){return e.type==='folder';}).map(async function(e){var f=(await ls(e.path)).find(function(x){return x.name==='authornotes.json';});if(f)m[e.name].mod=f.modified;}));
-    var rows=Object.keys(m).map(function(k){return m[k];});
+    var rows=Object.keys(m).map(function(k){return m[k];}).filter(function(r){return r.mod;});
     rows.sort(function(a,b){return (b.mod||'').localeCompare(a.mod||'');});b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No projects yet. Use New project, or start one from a Focusink card.</div>';
+    if(!rows.length)b.innerHTML='<div class="empty">No note sets yet. Use New note set.</div>';
     rows.forEach(function(r){b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No notes yet',
-      [btn(r.mod?'Open':'Start',async function(){$('dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush();}})]));});
+      [btn('Open',async function(){$('dlg').close();openCard(r.name);})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
 }
 async function openHist(){
@@ -376,7 +376,7 @@ function askName(taken){return new Promise(function(res){
   var d=$('nm'),i=$('nmi'),er=$('nme');i.value='';er.textContent='';
   function done(v){d.close();res(v);}
   $('nmy').onclick=function(){var n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return;}
-    if(taken[n.toLowerCase()]){er.textContent='That project exists. Use Open project, or pick another name.';return;}done(n);};
+    if(taken[n.toLowerCase()]){er.textContent='That note set exists. Use Open note set, or pick another name.';return;}done(n);};
   $('nmn').onclick=function(){done(null);};i.onkeydown=function(e){if(e.key==='Enter')$('nmy').click();};d.oncancel=function(){res(null);};d.showModal();i.select();});}
 async function newCard(){
   await flush();
