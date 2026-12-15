@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archiver</title>
+<style>
+:root{--bg:#f4f6f9;--pn:#fff;--tx:#161a22;--mu:#667085;--ln:#e2e6ec;--ac:#2a4fd6;--act:#fff;--ctl:#f4f6f9;--ok:#1f8f5f;--fs:14px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0e1014;--pn:#161920;--tx:#e7e9ee;--mu:#8a93a3;--ln:#252a33;--ac:#7f9cff;--act:#0b1024;--ctl:#0e1014;--ok:#59d39b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1014;--pn:#161920;--tx:#e7e9ee;--mu:#8a93a3;--ln:#252a33;--ac:#7f9cff;--act:#0b1024;--ctl:#0e1014;--ok:#59d39b;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:var(--fs)/1.4 'Segoe UI',system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--ln);background:var(--pn);position:sticky;top:0;z-index:5}
+header img{width:30px;height:42px;object-fit:cover;border-radius:4px;border:1px solid var(--ln)}
+#cn{font-weight:700}#stat{color:var(--mu);font-size:calc(var(--fs) - 2px)}.sp{flex:1}
+main{max-width:860px;margin:0 auto;padding:14px 16px 60px}
+button{font:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--ctl);color:var(--tx);border-radius:8px;padding:5px 10px}
+button:hover{border-color:var(--ac)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.sm{padding:3px 8px;font-size:calc(var(--fs) - 2px)}button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+input[type=text],textarea,select{width:100%;padding:6px 9px;border:1px solid var(--ln);border-radius:8px;background:var(--ctl);color:var(--tx);font:inherit}
+textarea{resize:vertical;min-height:90px}
+details{background:var(--pn);border:1px solid var(--ln);border-radius:12px;margin-bottom:10px}
+summary{cursor:pointer;padding:9px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}summary::before{content:'▸';color:var(--mu);width:10px}details[open]>summary::before{content:'▾'}
+summary small{color:var(--mu);font-weight:400}
+.bd{padding:2px 14px 12px}
+h3{font-size:calc(var(--fs) - 2px);margin:12px 0 4px;color:var(--mu);text-transform:uppercase;letter-spacing:1.4px;font-weight:600}
+.crow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--ln)}.crow:last-child{border-bottom:0}
+.crow .l{flex:1;min-width:0}.crow .l b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow .l small{color:var(--mu)}
+.peek{white-space:pre-wrap;font-size:calc(var(--fs) - 1px);color:var(--mu);margin:2px 0 6px;max-height:140px;overflow:auto;border-left:3px solid var(--ln);padding-left:8px}
+.hint{color:var(--mu);font-size:calc(var(--fs) - 2px)}.empty{color:var(--mu);padding:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:8px}
+.img{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--ctl);display:flex;flex-direction:column}
+.img .ph{height:120px;background:var(--ctl) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:flex-start}
+.img .nm{padding:4px 7px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--fs) - 2px)}
+.img .bt{display:flex;flex-wrap:wrap;gap:4px;padding:5px 6px 7px}
+.badge{margin:5px;background:var(--ok);color:#fff;font-size:11px;padding:1px 7px;border-radius:99px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}@media (max-width:560px){.two{grid-template-columns:1fr}}
+label{display:block;font-size:calc(var(--fs) - 2px);color:var(--mu);margin:8px 0 3px}
+.lnk{display:flex;gap:6px;align-items:center;margin-bottom:6px}.lnk span{width:78px;color:var(--mu);font-size:calc(var(--fs) - 2px)}.lnk input{flex:1}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border:1px solid var(--mu);border-radius:50%;color:var(--mu);font:italic 600 10px/1 Georgia,serif;cursor:help;vertical-align:middle}
+.tip:hover{border-color:var(--ac);color:var(--ac)}
+dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:var(--tx);padding:0;width:min(460px,92vw)}dialog::backdrop{background:rgba(0,0,0,.55)}
+.dh{padding:10px 14px;border-bottom:1px solid var(--ln);font-weight:700}.dbd{max-height:62vh;overflow:auto;padding:12px 14px}.ft{display:flex;gap:8px;justify-content:flex-end;padding:0 14px 12px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--tx);color:var(--bg);padding:7px 14px;border-radius:99px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:20}#toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<header>
+<img id="thumb" alt="" hidden><b id="cn">No card open</b><span id="stat"></span><span class="sp"></span>
+<button id="vCard" class="on">Card</button><button id="vLib">Lorebook library</button><button id="hPick" class="pri">Choose card</button>
+</header>
+<main>
+<div id="empty" class="empty">Choose a card from Focusink to see its copy buttons, images, links and notes.</div>
+
+<section id="card" hidden>
+<details open><summary>Copy <small id="copySub"></small></summary><div class="bd" id="copyBody"></div></details>
+
+<details open><summary>Images <small id="imgSub"></small></summary><div class="bd">
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input type="file" id="ifile" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" multiple hidden>
+<button class="pri" id="iadd">Add images</button>
+<span class="hint">Kept in Dropbox for this card. <b>Upload</b> sends one to freeimage.host and stores its link beside it.</span></div>
+<div class="grid" id="igrid"></div>
+<h3>Online folder<span class="tip" data-tip="freeimage.host only accepts uploads; it cannot list or delete your files, so the app cannot show or manage the online folder. If you use another host with a web folder, paste its address here and use Open as a shortcut.">i</span></h3>
+<div class="lnk"><input type="text" id="folder" placeholder="https://… (your online image folder or album)"><button class="sm" id="fOpen">Open</button></div>
+</div></details>
+
+<details open><summary>Links and status</summary><div class="bd">
+<div class="two"><div><label>Status</label><select id="status"><option value="draft">Draft</option><option value="testing">Testing</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+<div><label>Tags (your own)</label><input type="text" id="mtags" placeholder="comma separated"></div></div>
+<h3>Published links</h3><div id="links"></div>
+</div></details>
+
+<details open><summary>Note</summary><div class="bd"><textarea id="note" placeholder="Anything you want to remember about this card…"></textarea></div></details>
+</section>
+
+<section id="lib" hidden>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+<input type="text" id="lq" placeholder="Search name, keys, content or card" style="flex:1;min-width:180px">
+<button id="lbuild">Rebuild index</button></div>
+<div class="hint" id="lmeta"></div><div id="llist"></div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="dh" id="dT"></div><div class="dbd" id="dB"></div><div class="ft"><button id="dX">Close</button><button class="pri" id="dOk" hidden>OK</button></div></dialog>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),el=(t,a,...k)=>{const n=document.createElement(t);Object.assign(n,a||{});k.forEach(c=>n.append(c));return n};
+const inHub=parent!==window,wait=new Map();let seq=0;
+addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;const w=wait.get(d.id);if(!w)return;wait.delete(d.id);
+  if(d.hub==='confirm-result')w.res(d.ok);else if(d.hub==='storage-result')d.ok?w.res(d.data):w.rej(Error(d.error))});
+const hub=m=>new Promise((res,rej)=>{if(!inHub)return rej(Error('Open this module inside the hub app'));const id='c'+(++seq);wait.set(id,{res,rej});parent.postMessage({...m,id},'*')});
+const hask=(title,detail,yes)=>hub({hub:'confirm',title,detail,yes});
+const ST={list:p=>hub({hub:'storage',op:'list',path:p}),read:p=>hub({hub:'storage',op:'read',path:p}),bin:p=>hub({hub:'storage',op:'read',path:p,binary:true}),
+  write:(p,data,add)=>hub({hub:'storage',op:'write',path:p,data,add}),del:p=>hub({hub:'storage',op:'delete',path:p})};
+const ls=async p=>{try{return await ST.list(p)}catch(e){if(/not_found/.test(e.message))return[];throw e}};
+const readJ=async p=>{try{return JSON.parse(await ST.read(p))}catch(e){return null}};
+const pad=n=>String(n).padStart(2,'0');
+const when=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fsafe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,80);
+const mb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)}
+const setStat=t=>$('#stat').textContent=t;
+const FOCUS='/focusink',ARC='/archiver';
+
+/* ---------- copying (works inside the hub's sandboxed frame) ---------- */
+async function copy(text,what){
+  let ok=false;const ta=el('textarea',{value:text});ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.append(ta);ta.select();
+  try{ok=document.execCommand('copy')}catch(e){}ta.remove();
+  if(!ok&&navigator.clipboard){try{await navigator.clipboard.writeText(text);ok=true}catch(e){}}
+  toast(ok?'Copied '+what:'Could not copy. Long-press the text in Focusink instead.')}
+
+/* ---------- small dialog helper ---------- */
+function dialog(title,fill,okText){return new Promise(res=>{const d=$('#dlg');$('#dT').textContent=title;const b=$('#dB');b.innerHTML='';const get=fill(b,v=>{d.close();res(v)});
+  const ok=$('#dOk');ok.hidden=!okText;ok.textContent=okText||'OK';ok.onclick=()=>{const v=get&&get();d.close();res(v)};$('#dX').onclick=()=>{d.close();res(null)};d.onclose=()=>res(null);d.showModal()})}
+const askText=(title,label,val)=>dialog(title,b=>{const i=el('input',{type:'text',value:val||''});b.append(el('label',{},label),i);setTimeout(()=>i.focus(),50);return()=>i.value.trim()},'Save');
+
+/* ---------- state ---------- */
+let cname=null,cardData=null,soul=null,meta=null,imgs=[],dirty=false,asT=null,chain=Promise.resolve();
+const blank=()=>({v:1,note:'',status:'draft',tags:'',folder:'',links:{chub:'',botbooru:'',wyvern:'',janitor:'',other:''},images:{}});
+const adir=()=>ARC+'/'+cname,idir=()=>adir()+'/images';
+
+function markDirty(){if(!cname)return;dirty=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,120000)}
+function flush(){clearTimeout(asT);return chain=chain.then(async()=>{if(!cname||!dirty)return;dirty=false;
+  try{await ST.write(adir()+'/archiver.json',JSON.stringify({...meta,savedAt:Date.now()}));setStat('Saved '+when(Date.now()).slice(11))}
+  catch(e){dirty=true;setStat('Not saved');toast('Could not save: '+e.message,6000)}})}
+addEventListener('blur',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+
+/* ---------- views ---------- */
+function view(v){$('#vCard').classList.toggle('on',v==='card');$('#vLib').classList.toggle('on',v==='lib');
+  $('#card').hidden=v!=='card'||!cname;$('#empty').hidden=v!=='card'||!!cname;$('#lib').hidden=v!=='lib';if(v==='lib')loadLib()}
+$('#vCard').onclick=()=>view('card');$('#vLib').onclick=()=>view('lib');
+
+/* ---------- choose / open a card ---------- */
+$('#hPick').onclick=async()=>{
+  let rows;try{rows=(await ls(FOCUS)).filter(e=>e.type==='folder').map(e=>e.name).sort((a,b)=>a.localeCompare(b))}catch(e){return toast('Could not list cards: '+e.message,6000)}
+  const pick=await dialog('Choose a card',(b,done)=>{if(!rows.length)b.append(el('div',{className:'empty'},'No cards in Focusink yet.'));
+    rows.forEach(n=>b.append(el('div',{className:'crow'},el('div',{className:'l'},el('b',{},n+(n===cname?' (open)':''))),el('button',{className:'sm',textContent:'Open',onclick:()=>done(n)}))))});
+  if(pick)openCard(pick)};
+
+async function openCard(n){
+  await flush();cname=n;setStat('Loading…');$('#cn').textContent=n;
+  try{localStorage.setItem('archiver-last',n)}catch(e){}
+  const [w,s,m]=await Promise.all([readJ(FOCUS+'/'+n+'/working.json'),readJ('/souln/'+n+'/export.json'),readJ(ARC+'/'+n+'/archiver.json')]);
+  cardData=w&&w.card&&w.card.data||null;soul=s;meta={...blank(),...(m||{})};meta.links={...blank().links,...(meta.links||{})};meta.images=meta.images||{};dirty=false;
+  thumbFor(n);paintCard();await loadImgs();view('card');setStat(cardData?'':'No Focusink working copy found for this card')}
+async function thumbFor(n){const t=$('#thumb');t.hidden=true;try{const buf=await ST.bin(FOCUS+'/'+n+'/card.png');if(cname!==n)return;t.src=URL.createObjectURL(new Blob([buf],{type:'image/png'}));t.hidden=false}catch(e){}}
+
+/* ---------- Copy section ---------- */
+function crow(label,sub,text,peekText){
+  const l=el('div',{className:'l'},el('b',{title:label},label),el('small',{},sub)),r=el('div',{className:'crow'},l);
+  if(peekText!=null){const p=el('div',{className:'peek',hidden:true,textContent:peekText.slice(0,600)+(peekText.length>600?'…':'')});
+    r.append(el('button',{className:'sm',textContent:'Peek',onclick:e=>{p.hidden=!p.hidden;e.target.textContent=p.hidden?'Peek':'Hide'}}));
+    r.append(el('button',{className:'sm pri',textContent:'Copy',disabled:!text,onclick:()=>copy(text,label)}));const w=el('div',{},r,p);return w}
+  r.append(el('button',{className:'sm pri',textContent:'Copy',disabled:!text,onclick:()=>copy(text,label)}));return r}
+function paintCard(){
+  const b=$('#copyBody');b.innerHTML='';const d=cardData;
+  if(!d){b.append(el('div',{className:'empty'},'This card has no saved Focusink working copy yet. Open it in Focusink and let it save.'))}
+  else{
+    const g=[d.first_mes||'',...(d.alternate_greetings||[])];
+    b.append(el('h3',{},'Greetings ('+g.length+')'));
+    g.forEach((t,i)=>b.append(crow(i?'Greeting '+(i+1):'Greeting 1 (first message)',t.length.toLocaleString()+' characters',t,t)));
+    b.append(el('h3',{},'Author’s notes'));
+    b.append(crow('Author’s note (Focusink field)',(d.creator_notes||'').length.toLocaleString()+' characters',d.creator_notes||'',d.creator_notes||''));
+    if(soul&&soul.notes&&soul.notes.length)soul.notes.forEach(n=>b.append(crow('SOULN: '+n.label,n.html.length.toLocaleString()+' characters · exported '+when(soul.savedAt),n.html,n.html.replace(/></g,'>\n<'))));
+    else b.append(el('div',{className:'hint'},'No SOULN export yet. Open this card in SOULN notes and press Save version once.'));
+    const tg=(d.tags||[]).join(', ');b.append(el('h3',{},'Tags'));b.append(crow('Card tags',tg||'none',tg));
+    const es=(d.character_book&&d.character_book.entries)||[];
+    b.append(el('h3',{},'Lorebook entries ('+es.length+')'));
+    if(!es.length)b.append(el('div',{className:'hint'},'This card has no lorebook entries.'));
+    es.forEach((e,i)=>{const nm=e.comment||e.name||'Entry '+(i+1),k=(e.keys||[]).join(', ');
+      const row=crow(nm,(e.constant?'constant · ':'')+(k||'no keys'),e.content||'',e.content||'');
+      b.append(row)});
+  }
+  $('#copySub').textContent=cardData?'greetings, notes, tags, lorebook':'';
+  $('#status').value=meta.status;$('#mtags').value=meta.tags;$('#note').value=meta.note;$('#folder').value=meta.folder;paintLinks()}
+
+/* ---------- Links ---------- */
+const PL=[['chub','Chub'],['botbooru','BotBooru'],['wyvern','Wyvern'],['janitor','Janitor'],['other','Other']];
+function paintLinks(){const b=$('#links');b.innerHTML='';PL.forEach(([k,n])=>{const i=el('input',{type:'text',value:meta.links[k]||'',placeholder:'https://…'});
+  i.oninput=()=>{meta.links[k]=i.value.trim();markDirty()};
+  b.append(el('div',{className:'lnk'},el('span',{},n),i,el('button',{className:'sm',textContent:'Open',onclick:()=>openUrl(i.value)}),el('button',{className:'sm',textContent:'Copy',onclick:()=>i.value&&copy(i.value,n+' link')})))})}
+function openUrl(u){u=(u||'').trim();if(!/^https?:\/\//i.test(u))return toast('Add a full address starting with https://');window.open(u,'_blank','noopener')}
+$('#status').onchange=e=>{meta.status=e.target.value;markDirty()};
+$('#mtags').oninput=e=>{meta.tags=e.target.value;markDirty()};
+$('#note').oninput=e=>{meta.note=e.target.value;markDirty()};$('#note').onblur=flush;
+$('#folder').oninput=e=>{meta.folder=e.target.value.trim();markDirty()};$('#fOpen').onclick=()=>openUrl($('#folder').value);
+
+/* ---------- Images ---------- */
+const thumbs=new Map();
+async function mkThumb(path){if(thumbs.has(path))return thumbs.get(path);
+  const buf=await ST.bin(path),blob=new Blob([buf]),bm=await createImageBitmap(blob),k=Math.min(1,240/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const u=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/jpeg',.8));thumbs.set(path,u);return u}
+async function loadImgs(){imgs=(await ls(idir())).filter(e=>e.type==='file'&&/\.(jpe?g|png|gif|webp|bmp)$/i.test(e.name)).sort((a,b)=>a.name.localeCompare(b.name));paintImgs()}
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;io.unobserve(x.target);const p=x.target.dataset.p;
+  mkThumb(p).then(u=>x.target.style.backgroundImage='url('+u+')').catch(()=>x.target.textContent='no preview')}),{rootMargin:'200px'});
+function paintImgs(){
+  const g=$('#igrid');g.innerHTML='';const tot=imgs.reduce((s,i)=>s+(i.size||0),0),hosted=imgs.filter(i=>(meta.images[i.name]||{}).url).length;
+  $('#imgSub').textContent=imgs.length?imgs.length+' · '+mb(tot)+' in Dropbox · '+hosted+' hosted':'';
+  if(!imgs.length)g.append(el('div',{className:'empty'},'No images yet.'));
+  imgs.forEach(f=>{const m=meta.images[f.name]||{},ph=el('div',{className:'ph'});ph.dataset.p=f.path||idir()+'/'+f.name;io.observe(ph);if(m.url)ph.append(el('span',{className:'badge'},'hosted'));
+    g.append(el('div',{className:'img'},ph,el('div',{className:'nm',title:f.name},f.name),el('div',{className:'bt'},
+      el('button',{className:'sm',textContent:'Copy link',disabled:!m.url,title:m.url||'No hosted link yet',onclick:()=>copy(m.url,'image link')}),
+      el('button',{className:'sm',textContent:m.url?'Edit link':'Set link',onclick:()=>setLink(f)}),
+      el('button',{className:'sm',textContent:'Upload',onclick:()=>upload(f)}),
+      el('button',{className:'sm',textContent:'Remove',onclick:()=>removeImg(f)}))))})}
+$('#iadd').onclick=()=>$('#ifile').click();
+$('#ifile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let n=0;
+  for(const f of fs){try{setStat('Adding '+f.name+'…');await ST.write(idir()+'/'+fsafe(f.name),await f.arrayBuffer(),true);n++}catch(er){toast('Could not add '+f.name+': '+er.message,6000)}}
+  setStat('');if(n)toast(n+' image'+(n>1?'s':'')+' added');await loadImgs()};
+async function setLink(f){const v=await askText('Hosted link for '+f.name,'Direct image address (https://…)',(meta.images[f.name]||{}).url);if(v===null)return;
+  if(v&&!/^https?:\/\//i.test(v))return toast('That does not look like a web address');
+  if(v)meta.images[f.name]={...(meta.images[f.name]||{}),url:v};else delete meta.images[f.name];markDirty();paintImgs()}
+async function removeImg(f){try{await ST.del(idir()+'/'+f.name)}catch(e){if(!/Cancel/.test(e.message))toast('Could not remove: '+e.message,6000);return}
+  delete meta.images[f.name];markDirty();await loadImgs()}
+async function upload(f){
+  let key='';try{key=(JSON.parse(localStorage.getItem('hub-settings')||'{}').fiKey||'').trim()}catch(e){}
+  if(!key)return toast('Add your freeimage.host key in the hub Settings first',5000);
+  if(f.size>64*1048576)return toast('freeimage.host rejects files over 64 MB');
+  let ok;try{ok=await hask('Upload to freeimage.host?','“'+f.name+'” ('+mb(f.size||0)+') will be sent to freeimage.host and become reachable by anyone with its link. You cannot delete it from here.','Upload')}catch(e){return toast(e.message)}
+  if(!ok)return;
+  try{setStat('Uploading '+f.name+'…');const buf=await ST.bin(idir()+'/'+f.name),fd=new FormData();
+    fd.append('key',key);fd.append('action','upload');fd.append('format','json');fd.append('source',new Blob([buf]),f.name);
+    const r=await fetch('https://freeimage.host/api/1/upload',{method:'POST',body:fd}),j=await r.json().catch(()=>null);
+    const url=j&&j.image&&(j.image.url||(j.image.image&&j.image.image.url));
+    if(!r.ok||!url)throw Error((j&&(j.error&&j.error.message||j.status_txt))||'upload failed ('+r.status+')');
+    meta.images[f.name]={...(meta.images[f.name]||{}),url,hostedAt:Date.now()};markDirty();flush();paintImgs();toast('Uploaded. Link saved.')}
+  catch(e){toast('Upload failed: '+e.message+'. You can still paste a link with Set link.',7000)}setStat('')}
+
+/* ---------- Lorebook library (entries from every card) ---------- */
+let lib=null;
+async function loadLib(){if(lib===null){lib=await readJ(ARC+'/lorebook-index.json')||false;}paintLib()}
+$('#lbuild').onclick=async()=>{
+  let cards;try{cards=(await ls(FOCUS)).filter(e=>e.type==='folder')}catch(e){return toast('Could not list cards: '+e.message,6000)}
+  const entries=[];let n=0;setStat('Reading lorebooks…');
+  for(const c of cards){const w=await readJ(FOCUS+'/'+c.name+'/working.json'),bk=w&&w.card&&w.card.data&&w.card.data.character_book;n++;setStat('Reading lorebooks '+n+'/'+cards.length);
+    if(bk&&bk.entries)bk.entries.forEach((e,i)=>entries.push({card:c.name,book:bk.name||'',name:e.comment||e.name||'Entry '+(i+1),entry:e}))}
+  lib={v:1,builtAt:Date.now(),cards:cards.length,entries};
+  try{await ST.write(ARC+'/lorebook-index.json',JSON.stringify(lib))}catch(e){toast('Built, but could not save the index: '+e.message,6000)}
+  setStat('');paintLib()};
+$('#lq').oninput=()=>paintLib();
+function paintLib(){const L=$('#llist');L.innerHTML='';
+  if(!lib){$('#lmeta').textContent='';L.append(el('div',{className:'empty'},'No index yet. Press Rebuild index to gather every card’s lorebook entries.'));return}
+  $('#lmeta').textContent=lib.entries.length+' entries from '+lib.cards+' cards · built '+when(lib.builtAt)+'. Rebuild after you change a lorebook in Focusink.';
+  const q=$('#lq').value.trim().toLowerCase(),hit=lib.entries.filter(x=>!q||(x.name+' '+x.card+' '+(x.entry.keys||[]).join(' ')+' '+(x.entry.content||'')).toLowerCase().includes(q));
+  hit.slice(0,300).forEach(x=>{const k=(x.entry.keys||[]).join(', ');
+    const l=el('div',{className:'l'},el('b',{title:x.name},x.name),el('small',{},x.card+' · '+(x.entry.constant?'constant · ':'')+(k||'no keys'))),p=el('div',{className:'peek',hidden:true,textContent:(x.entry.content||'').slice(0,600)});
+    L.append(el('div',{},el('div',{className:'crow'},l,
+      el('button',{className:'sm',textContent:'Peek',onclick:e=>{p.hidden=!p.hidden;e.target.textContent=p.hidden?'Peek':'Hide'}}),
+      el('button',{className:'sm',textContent:'Keys',disabled:!k,onclick:()=>copy(k,'keys')}),
+      el('button',{className:'sm pri',textContent:'Copy',onclick:()=>copy(x.entry.content||'','entry')})),p))});
+  if(hit.length>300)L.append(el('div',{className:'hint'},'Showing the first 300 of '+hit.length+'. Refine the search.'));
+  if(!hit.length)L.append(el('div',{className:'empty'},'Nothing matches.'))}
+
+/* ---------- tips (tap/hover) ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('.tip');if(t)toast(t.dataset.tip,7000)});
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('.tip');if(t&&!t.title)t.title=t.dataset.tip});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();flush().then(()=>toast('Saved'))}});
+
+/* ---------- start ---------- */
+if(!inHub)setStat('Open this inside the hub app');
+else{let last=null;try{last=localStorage.getItem('archiver-last')}catch(e){}if(last)openCard(last)}
+</script></body></html>
