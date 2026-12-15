@@ -16,6 +16,10 @@ body{margin:0;padding-bottom:70px;background:var(--bg);color:var(--tx);font:var(
 #fmt .lbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);margin-right:4px}
 #fUrl{width:220px}
 header{padding:10px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:6px;align-items:center}header .sp{flex:1}header button{margin:0}
+.tools{display:flex;align-items:center;gap:4px}
+button.ic{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 7px}
+button.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.div{display:inline-block;width:1px;height:18px;background:var(--bd);margin:0 6px}
 header span{color:var(--mut);font-weight:400;letter-spacing:0;margin-left:10px;font-size:12px}
 main{display:grid;grid-template-columns:var(--lw,380px) 10px minmax(0,1fr);gap:8px;padding:16px}
 @media (max-width:900px){main{grid-template-columns:1fr}#split{display:none}}
@@ -58,7 +62,7 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </style>
 </head>
 <body>
-<header><b id="cn">No card open</b><span id="stat">Use Load to open a card, or New</span><span class="sp"></span><button id="hNew">New</button><button id="hLoad">Load</button><button id="hHist" disabled>History</button><button class="go" id="hSave" disabled title="Keep a new timestamped version (Ctrl+S). Notes are autosaved.">Save version</button></header>
+<header><b id="cn">No project open</b><span id="stat">Open a project, or start a new one</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New project" aria-label="New project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a project" aria-label="Open project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" disabled title="Save a draft now (Ctrl+S). The current draft is autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this project" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
 <main id="main">
 <div style="min-width:0">
 <section><h2>Layout</h2><button data-a="layout" data-v="split" id="bSplit">Split (profile / preview)</button><button data-a="layout" data-v="stacked" id="bStack">Stacked (author's note)</button>
@@ -72,8 +76,8 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </div>
 <div id="split" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize, double-click to reset"></div>
 <div style="min-width:0">
-<section><h2>Cards</h2><div id="tabs"></div><div class="tok"><label>Tab name</label><input type="text" data-p="label" placeholder="Card name"></div></section>
-<section><h2>Card</h2><button id="mode">Switch to exact preview</button><button id="bg">Toggle dark host</button><div id="stage" class="edit"></div>
+<section><h2>Notes</h2><div id="tabs"></div><div class="tok"><label>Tab name</label><input type="text" data-p="label" placeholder="Note name"></div></section>
+<section><h2>Note preview</h2><button id="mode">Switch to exact preview</button><button id="bg">Toggle dark host</button><div id="stage" class="edit"></div>
 <p class="info">Wrap text in <code>[[double brackets]]</code> to redact it in the export. Edit mode shows brackets as typed, exact preview shows the redaction. Select text on the card, then use the menu at the bottom for font, bold, italic and links. Links can be clicked in exact preview.</p></section>
 <section><h2>Export (inline only, no blank lines)</h2><button class="go" id="copy">Copy export</button><button id="sel">Select all</button>
 <textarea id="out" readonly spellcheck="false" style="height:200px"></textarea><p class="info" id="stats"></p></section>
@@ -254,7 +258,7 @@ if((a==='rm'||a==='rmtrack'||a==='delcard')&&!b._ok){if(a==='delcard'&&C.length<
 if(a==='layout'){S.layout=b.dataset.v;}
 else if(a==='card'){idx=i;S=C[i];sel=0;}
 else if(a==='newcard'){S=sample();C.push(S);idx=C.length-1;sel=0;}
-else if(a==='dupcard'){S=JSON.parse(JSON.stringify(S));S.label=(S.label||'Card '+(idx+1))+' copy';C.splice(idx+1,0,S);idx++;sel=0;}
+else if(a==='dupcard'){S=JSON.parse(JSON.stringify(S));S.label=(S.label||'Note '+(idx+1))+' copy';C.splice(idx+1,0,S);idx++;sel=0;}
 else if(a==='delcard'){if(C.length<2)return;C.splice(idx,1);idx=Math.max(0,idx-1);S=C[idx];sel=0;}
 else if(a==='addqa'){S.qa.push({q:'New question?',a:'Answer.'});}
 else if(a==='addbox'){S.boxes.push(NEW[$('boxType').value]());sel=S.boxes.length-1;}
@@ -302,28 +306,33 @@ var tt;function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on
 function tipH(t){return t?'<span class="tip" tabindex="0" title="'+esc(t)+'" onclick="event.preventDefault();toast(this.title,6000)">i</span>':'';}
 var FONTTIP='A CSS font list. The first font installed on the reader\'s device is used, the rest are fallbacks. Card sites cannot load custom fonts.';
 var TIPS={so:'Opacity of the seam text, from 0 (invisible) to 1 (solid).',radius:'Corner rounding of the boxes in pixels. 0 = square corners.',slant:'Angle in degrees of the slanted edge on tags.',head:FONTTIP,title:FONTTIP,body:FONTTIP,mono:FONTTIP};
+var lastDraftAt=0;
 function payload(){return{v:1,t:T,cards:C,i:idx,savedAt:Date.now()};}
-function markDirty(){if(!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,30*60*1000);}
+function markDirty(){if(!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000);}
 function flush(){return chain=chain.then(saveWorking);}   // one working file, overwritten
 async function saveWorking(){
   if(!cname||!pending)return;pending=false;
   try{await ST.write(dir(cname)+'/authornotes.json',JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));
-    try{await ST.write(dir(cname)+'/export.json',JSON.stringify({v:1,savedAt:Date.now(),notes:exportAll()}));}catch(e2){}}   // finished HTML of every note, for the Archiver to copy
+    try{await ST.write(dir(cname)+'/export.json',JSON.stringify({v:1,savedAt:Date.now(),notes:exportAll()}));}catch(e2){}
+    if(Date.now()-lastDraftAt>=30*60*1000&&sig()!==lastVer)await writeDraft(true);}   // finished HTML of every note, for the Archiver; plus an automatic backup draft at most every 30 minutes
   catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000);}
 }
-function exportAll(){var keep=S,o=[];C.forEach(function(c,i){S=c;var lb=c.label||('Card '+(i+1));try{o.push({label:lb,html:build(source(false),T).html});}catch(e){o.push({label:lb,html:''});}});S=keep;return o;}
+function exportAll(){var keep=S,o=[];C.forEach(function(c,i){S=c;var lb=c.label||('Note '+(i+1));try{o.push({label:lb,html:build(source(false),T).html});}catch(e){o.push({label:lb,html:''});}});S=keep;return o;}
 function sig(){return JSON.stringify([T,C]);}
-async function saveVersion(){
+async function saveDraft(){
   if(!cname)return false;pending=true;await flush();if(pending)return false;
-  if(sig()===lastVer){toast('No changes since the last saved version');return true;}
+  if(sig()===lastVer){toast('No changes since the last draft');return true;}
+  return writeDraft(false);
+}
+async function writeDraft(auto){
   var t=Date.now();
-  try{await ST.write(dir(cname)+'/backups/souln_'+stamp(t)+'.json',JSON.stringify(payload()),true);lastVer=sig();toast('Version saved '+stamp(t));return true;}
-  catch(e){toast('Could not save version: '+e.message,6000);return false;}
+  try{await ST.write(dir(cname)+'/backups/souln_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify(payload()),true);lastVer=sig();lastDraftAt=t;if(!auto)toast('Draft saved '+stamp(t));return true;}
+  catch(e){if(!auto)toast('Could not save draft: '+e.message,6000);return false;}
 }
 function setCard(name,d){
   if(d){C=d.cards.map(migrate);idx=Math.min(d.i||0,C.length-1);S=C[idx];T=Object.assign({},DEF,d.t);}
   else{S=sample();C=[S];idx=0;T=Object.assign({},DEF);}
-  sel=0;cname=name;lastVer='';$('cn').textContent=name;$('hHist').disabled=false;$('hSave').disabled=false;
+  sel=0;cname=name;lastVer='';lastDraftAt=Date.now();$('cn').textContent=name;$('hHist').disabled=false;$('hSave').disabled=false;
   tokens();panel();all();tabs();pending=false;try{localStorage.setItem('archetype-last',name);}catch(e){}
 }
 async function openCard(name){
@@ -336,38 +345,38 @@ function row(name,small,btns){var r=document.createElement('div');r.className='d
   i.innerHTML='<b></b><small></small>';i.firstChild.textContent=name;i.lastChild.textContent=small;r.appendChild(i);btns.forEach(function(b){r.appendChild(b);});return r;}
 function btn(t,fn,cls){var b=document.createElement('button');b.textContent=t;b.onclick=fn;if(cls)b.className=cls;return b;}
 async function openLoad(){
-  var b=dlgOpen('Open a card');
+  var b=dlgOpen('Open a project');
   try{
     var own=await ls('/souln'),cm=await ls('/focusink'),m={};
     cm.concat(own).forEach(function(e){if(e.type==='folder')m[e.name]=m[e.name]||{name:e.name};});
     await Promise.all(own.filter(function(e){return e.type==='folder';}).map(async function(e){var f=(await ls(e.path)).find(function(x){return x.name==='authornotes.json';});if(f)m[e.name].mod=f.modified;}));
     var rows=Object.keys(m).map(function(k){return m[k];});
     rows.sort(function(a,b){return (b.mod||'').localeCompare(a.mod||'');});b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No cards yet. Create one in Focusink, or use New.</div>';
-    rows.forEach(function(r){b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Updated '+stamp(Date.parse(r.mod)):'No author notes yet',
+    if(!rows.length)b.innerHTML='<div class="empty">No projects yet. Use New project, or start one from a Focusink card.</div>';
+    rows.forEach(function(r){b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No notes yet',
       [btn(r.mod?'Open':'Start',async function(){$('dlg').close();if(r.mod)openCard(r.name);else{await flush();setCard(r.name,null);markDirty();flush();}})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
 }
 async function openHist(){
-  if(!cname)return;var b=dlgOpen('Version history: '+cname);
+  if(!cname)return;var b=dlgOpen('Drafts: '+cname);
   try{
     var l=(await ls(dir(cname)+'/backups')).filter(function(e){return e.type==='file'&&/^(souln|archetype)_.*\.json$/.test(e.name);}).sort(function(a,b){return b.name.localeCompare(a.name);});b.innerHTML='';
-    if(!l.length)b.innerHTML='<div class="empty">No saved versions yet. Save version (Ctrl+S) keeps one.</div>';
-    l.forEach(function(v){var nm=v.name.replace(/^(souln|archetype)_|\.json$/g,'');
-      b.appendChild(row(nm,'',[btn('Load',function(){restore(v,nm);}),btn('Delete',async function(){try{await ST.del(v.path);openHist();}catch(e){if(e.message!=='Cancelled')toast(e.message,6000);}})]));});
+    if(!l.length)b.innerHTML='<div class="empty">No drafts yet. The current draft is autosaved; a backup draft is added every 30 minutes of work, or press Save draft (Ctrl+S).</div>';
+    l.forEach(function(v){var nm=v.name.replace(/^(souln|archetype)_|(_auto)?\.json$/g,'');
+      b.appendChild(row(nm,/_auto\.json$/.test(v.name)?'Automatic backup':'',[btn('Open',function(){restore(v,nm);}),btn('Delete',async function(){try{await ST.del(v.path);openHist();}catch(e){if(e.message!=='Cancelled')toast(e.message,6000);}})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
 }
 async function restore(v,nm){
-  if(!await hask('Load this version?','Your current notes are first saved as a new version, then replaced by '+nm+'.','Load'))return;
-  if(!await saveVersion())return;
-  try{var d=JSON.parse(await ST.read(v.path));var n=cname;setCard(n,d);markDirty();$('dlg').close();toast('Version loaded. It is now the working copy.');}
-  catch(e){toast('Could not load version: '+e.message,6000);}
+  if(!await hask('Open this draft?','The current draft is first saved as a new draft, then replaced by '+nm+'.','Open'))return;
+  if(!await saveDraft())return;
+  try{var d=JSON.parse(await ST.read(v.path));var n=cname;setCard(n,d);markDirty();$('dlg').close();toast('Draft opened. It is now the current draft.');}
+  catch(e){toast('Could not open draft: '+e.message,6000);}
 }
 function askName(taken){return new Promise(function(res){
   var d=$('nm'),i=$('nmi'),er=$('nme');i.value='';er.textContent='';
   function done(v){d.close();res(v);}
   $('nmy').onclick=function(){var n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return;}
-    if(taken[n.toLowerCase()]){er.textContent='That card exists. Use Load to open it, or pick another name.';return;}done(n);};
+    if(taken[n.toLowerCase()]){er.textContent='That project exists. Use Open project, or pick another name.';return;}done(n);};
   $('nmn').onclick=function(){done(null);};i.onkeydown=function(e){if(e.key==='Enter')$('nmy').click();};d.oncancel=function(){res(null);};d.showModal();i.select();});}
 async function newCard(){
   await flush();
@@ -375,15 +384,15 @@ async function newCard(){
     var n=await askName(t);if(!n)return;setCard(n,null);markDirty();await flush();}
   catch(e){toast('Could not create: '+e.message,6000);}
 }
-$('hNew').onclick=newCard;$('hLoad').onclick=openLoad;$('hHist').onclick=openHist;$('hSave').onclick=saveVersion;$('dclose').onclick=function(){$('dlg').close();};
-addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveVersion();}});
+$('hNew').onclick=newCard;$('hLoad').onclick=openLoad;$('hHist').onclick=openHist;$('hSave').onclick=saveDraft;$('dclose').onclick=function(){$('dlg').close();};
+addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveDraft();}});
 addEventListener('visibilitychange',function(){if(document.hidden)flush();});
 var lastFs='';setInterval(function(){var v='14px';try{v=parent.document.documentElement.style.getPropertyValue('--fs')||v;}catch(e){}if(v!==lastFs){lastFs=v;document.documentElement.style.setProperty('--fs',v);}},2000);
 function hubInit(){if(!inHub){setStat('Open this inside the hub app');return;}var l=null;try{l=localStorage.getItem('archetype-last');}catch(e){}if(l)openCard(l);}
 
 load();tokens();panel();all();tabs();initSplit();$('pDay').onclick=function(){preset('day');};$('pNight').onclick=function(){preset('night');};hubInit();
 
-function tabs(){$('tabs').innerHTML=C.map(function(c,i){return '<button data-a="card" data-i="'+i+'" class="'+(i===idx?'on':'')+'">'+esc(c.label||('Card '+(i+1)))+'</button>';}).join('')+'<button data-a="newcard">+ New</button><button data-a="dupcard">Duplicate</button><button data-a="delcard">Delete</button>';}
+function tabs(){$('tabs').innerHTML=C.map(function(c,i){return '<button data-a="card" data-i="'+i+'" class="'+(i===idx?'on':'')+'">'+esc(c.label||('Note '+(i+1)))+'</button>';}).join('')+'<button data-a="newcard">+ Note</button><button data-a="dupcard">Duplicate</button><button data-a="delcard">Delete</button>';}
 function initSplit(){var m=$('main'),h=$('split'),KW='archetype-lw',drag=false,cur=0;
 function set(w){w=Math.max(260,Math.min(w,m.clientWidth-380));cur=w;m.style.setProperty('--lw',w+'px');}
 function keep(){try{localStorage.setItem(KW,String(cur));}catch(e){}}
@@ -413,7 +422,7 @@ function plain(v){return new DOMParser().parseFromString('<body>'+(v==null?'':v)
 function mig(o,k){var SKIP={layout:1,image:1,banner:1,bsize:1,extras:1,label:1,type:1,url:1,alt:1,u:1,v:1};if(typeof o==='string')return SKIP[k]?o:esc(o);if(Array.isArray(o))return o.map(function(x){return mig(x,k);});if(o&&typeof o==='object'){var r={};for(var q in o)r[q]=mig(o[q],q);return r;}return o;}
 function migrate(c){if(c&&c.v===2)return c;var r=mig(c,'');r.v=2;return r;}
 var saved=null,savedEl=null,fmT;
-document.addEventListener('selectionchange',function(){var s=getSelection();if(!s||!s.rangeCount)return;var r=s.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement,f=el&&el.closest&&el.closest('[data-f]');if(f&&$('stage').contains(f)){saved=r.cloneRange();savedEl=f;}});
+document.addEventListener('selectionchange',function(){try{var s=getSelection();if(!s||!s.rangeCount)return;var r=s.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement,f=el&&el.closest&&el.closest('[data-f]');if(f&&$('stage').contains(f)){saved=r.cloneRange();savedEl=f;}}catch(e){/* Firefox: selection inside a text box is not readable; nothing to remember */}});
 function fm(m){$('fMsg').textContent=m;clearTimeout(fmT);fmT=setTimeout(function(){$('fMsg').textContent='Select text on the card first.';},3500);}
 function withSel(fn,needText){if(!editing){fm('Switch to edit mode first.');return false;}
 if(!saved||!savedEl||!document.body.contains(savedEl)){fm('Click into the card text and select something first.');return false;}
