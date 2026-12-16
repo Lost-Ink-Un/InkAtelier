@@ -136,7 +136,7 @@ $('#pq').oninput=paintRail;$('#pre').onclick=async()=>{await loadProjects();toas
 async function openCard(n){
   await flush();cname=n;setStat('Loading…');$('#cn').textContent=n;
   try{localStorage.setItem('archiver-last',n)}catch(e){}   // Archiver's own memory: independent of the other modules
-  const [w,s,m]=await Promise.all([readJ(FOCUS+'/'+n+'/working.json'),readJ(SOUL+'/'+n+'/export.json'),readJ(ARC+'/'+n+'/archiver.json')]);
+  const [w,s,m]=await Promise.all([readJ(FOCUS+'/'+n+'/working.json'),readJ(SOUL+'/export.json'),readJ(ARC+'/'+n+'/archiver.json')]);
   if(cname!==n)return;
   cardData=w&&w.card&&w.card.data||null;soul=s;meta={...blank(),...(m||{})};meta.links={...blank().links,...(meta.links||{})};dirty=false;
   thumbFor(n);paintCard();view('card');setStat(cardData?'':'No Focusink draft found for this project')}
@@ -158,7 +158,7 @@ function paintCard(){
     b.append(el('h3',{},'Author’s notes'));
     b.append(crow('Author’s note (Focusink field)',(d.creator_notes||'').length.toLocaleString()+' characters',d.creator_notes||'',d.creator_notes||''));
     if(soul&&soul.notes&&soul.notes.length)soul.notes.forEach(n=>b.append(crow('SOULN: '+n.label,n.html.length.toLocaleString()+' characters · exported '+when(soul.savedAt),n.html,n.html.replace(/></g,'>\n<'))));
-    else b.append(el('div',{className:'hint'},'No SOULN note set with this project’s name. Name a set the same as the project in SOULN notes to see it here.'));
+    else b.append(el('div',{className:'hint'},'No SOULN notes yet. Write a note in SOULN notes and let it save to see it here.'));
     const tg=(d.tags||[]).join(', ');b.append(el('h3',{},'Tags'));b.append(crow('Card tags',tg||'none',tg));
     const es=(d.character_book&&d.character_book.entries)||[];
     b.append(el('h3',{},'Lorebook entries ('+es.length+')'));
