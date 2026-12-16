@@ -62,7 +62,7 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </style>
 </head>
 <body>
-<header><b id="cn">No note set open</b><span id="stat">Open a note set, or start a new one</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New note set" aria-label="New note set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a note set" aria-label="Open note set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" disabled title="Save a draft now (Ctrl+S). The current draft is autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this note set" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
+<header><b id="cn">SOULN notes</b><span id="stat">Loading…</span><span class="sp"></span><div class="tools"><button class="ic" id="hSave" title="Save a backup of all notes now (Ctrl+S). Everything is also autosaved." aria-label="Save a backup of all notes now (Ctrl+S). Everything is also autosaved."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" title="Backups" aria-label="Backups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
 <main id="main">
 <div style="min-width:0">
 <section><h2>Layout</h2><button data-a="layout" data-v="split" id="bSplit">Split (profile / preview)</button><button data-a="layout" data-v="stacked" id="bStack">Stacked (author's note)</button>
@@ -84,7 +84,6 @@ dialog{border:1px solid var(--bd);border-radius:10px;background:var(--panel);col
 </div>
 </main>
 <dialog id="dlg"><div class="dh"><b id="dtitle"></b><button id="dclose">Close</button></div><div id="dlist"></div></dialog>
-<dialog id="nm"><div class="dh"><b>Name this note set</b></div><div class="bd"><label>Note set name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="go" id="nmy">Create</button></div></dialog>
 <div id="toast"></div>
 <div id="modal" hidden><div class="mbox"><p id="mText"></p><button id="mNo">Cancel</button><button class="go" id="mYes">Delete</button></div></div>
 <div id="fmt"><span class="lbl">Text</span>
@@ -286,8 +285,10 @@ $('copy').onclick=function(){var o=$('out'),b=$('copy');o.focus();o.select();var
 if(!ok&&navigator.clipboard){navigator.clipboard.writeText(o.value).then(function(){b.textContent='Copied';},function(){});}
 b.textContent=ok?'Copied':'Selected: press Ctrl/Cmd+C';setTimeout(function(){b.textContent='Copy export';},2000);};
 $('sel').onclick=function(){$('out').focus();$('out').select();};
-/* ---------- Hub: author notes live in Dropbox at /souln/<card>/authornotes.json, backups in /souln/<card>/backups/souln_<time>.json (older: archetype_<time>.json, still readable) ---------- */
-var pending=false,cname='',lastVer='',asT=0,chain=Promise.resolve();
+/* ---------- Hub: ONE file holds every note. /souln/notes.json (all notes + look), /souln/export.json (finished HTML of every note, read by Focusink and Archiver),
+   /souln/backups/souln_<time>[_auto].json (whole-file backups) ---------- */
+var NF='/souln/notes.json',EF='/souln/export.json',BK='/souln/backups';
+var pending=false,asT=0,chain=Promise.resolve(),ready=false,lastVer='',lastDraftAt=0;
 var inHub=parent!==window,wait={},seq=0;
 addEventListener('message',function(e){var d=e.data;if(!d||e.source!==parent)return;var w=wait[d.id];if(!w)return;delete wait[d.id];
   if(d.hub==='confirm-result')w.res(d.ok);else if(d.hub==='storage-result')d.ok?w.res(d.data):w.rej(Error(d.error));});
@@ -295,100 +296,89 @@ function hub(m){return new Promise(function(res,rej){if(!inHub)return rej(Error(
 function hask(title,detail,yes){return hub({hub:'confirm',title:title,detail:detail,yes:yes});}
 var ST={list:function(p){return hub({hub:'storage',op:'list',path:p});},read:function(p){return hub({hub:'storage',op:'read',path:p});},
   write:function(p,data,add){return hub({hub:'storage',op:'write',path:p,data:data,add:add});},del:function(p){return hub({hub:'storage',op:'delete',path:p});}};
-async function ls(p){try{return await ST.list(p);}catch(e){if(/not_found/.test(e.message))return[];throw e;}}
+var MISSING=/not_found|not found|404/i;
+async function ls(p){try{return await ST.list(p);}catch(e){if(MISSING.test(e.message))return[];throw e;}}
 function pad(n){return String(n).padStart(2,'0');}
 function stamp(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds());}
 function clock(t){return pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());}
-function dir(n){return '/souln/'+n;}
-function fsafe(s){return String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);}
 function setStat(t){$('stat').textContent=t;}
 var tt;function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on');},ms||2400);}
 function tipH(t){return t?'<span class="tip" tabindex="0" title="'+esc(t)+'" onclick="event.preventDefault();toast(this.title,6000)">i</span>':'';}
 var FONTTIP='A CSS font list. The first font installed on the reader\'s device is used, the rest are fallbacks. Card sites cannot load custom fonts.';
 var TIPS={so:'Opacity of the seam text, from 0 (invisible) to 1 (solid).',radius:'Corner rounding of the boxes in pixels. 0 = square corners.',slant:'Angle in degrees of the slanted edge on tags.',head:FONTTIP,title:FONTTIP,body:FONTTIP,mono:FONTTIP};
-var lastDraftAt=0;
-function payload(){return{v:1,t:T,cards:C,i:idx,savedAt:Date.now()};}
-function markDirty(){if(!cname)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000);}
-function flush(){return chain=chain.then(saveWorking);}   // one working file, overwritten
+function payload(){return{v:2,t:T,cards:C,i:idx,savedAt:Date.now()};}
+function markDirty(){if(!ready)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000);}
+function flush(){return chain=chain.then(saveWorking);}   // one file, overwritten
 async function saveWorking(){
-  if(!cname||!pending)return;pending=false;
-  try{await ST.write(dir(cname)+'/authornotes.json',JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));
-    try{await ST.write(dir(cname)+'/export.json',JSON.stringify({v:1,savedAt:Date.now(),notes:exportAll()}));}catch(e2){}
-    if(Date.now()-lastDraftAt>=30*60*1000&&sig()!==lastVer)await writeDraft(true);}   // finished HTML of every note, for the Archiver; plus an automatic backup draft at most every 30 minutes
+  if(!ready||!pending)return;pending=false;
+  try{await ST.write(NF,JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));
+    try{await ST.write(EF,JSON.stringify({v:1,savedAt:Date.now(),notes:exportAll()}));}catch(e2){}
+    if(Date.now()-lastDraftAt>=30*60*1000&&sig()!==lastVer)await writeDraft(true);}   // finished HTML of every note, for Focusink and Archiver; plus an automatic backup at most every 30 minutes
   catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000);}
 }
 function exportAll(){var keep=S,o=[];C.forEach(function(c,i){S=c;var lb=c.label||('Note '+(i+1));try{o.push({label:lb,html:build(source(false),T).html});}catch(e){o.push({label:lb,html:''});}});S=keep;return o;}
 function sig(){return JSON.stringify([T,C]);}
 async function saveDraft(){
-  if(!cname)return false;pending=true;await flush();if(pending)return false;
-  if(sig()===lastVer){toast('No changes since the last draft');return true;}
+  if(!ready)return false;pending=true;await flush();if(pending)return false;
+  if(sig()===lastVer){toast('No changes since the last backup');return true;}
   return writeDraft(false);
 }
 async function writeDraft(auto){
   var t=Date.now();
-  try{await ST.write(dir(cname)+'/backups/souln_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify(payload()),true);lastVer=sig();lastDraftAt=t;if(!auto)toast('Draft saved '+stamp(t));return true;}
-  catch(e){if(!auto)toast('Could not save draft: '+e.message,6000);return false;}
+  try{await ST.write(BK+'/souln_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify(payload()),true);lastVer=sig();lastDraftAt=t;if(!auto)toast('Backup saved '+stamp(t));return true;}
+  catch(e){if(!auto)toast('Could not save backup: '+e.message,6000);return false;}
 }
-function setCard(name,d){
-  if(d){C=d.cards.map(migrate);idx=Math.min(d.i||0,C.length-1);S=C[idx];T=Object.assign({},DEF,d.t);}
-  else{S=sample();C=[S];idx=0;T=Object.assign({},DEF);}
-  sel=0;cname=name;lastVer='';lastDraftAt=Date.now();$('cn').textContent=name;$('hHist').disabled=false;$('hSave').disabled=false;
-  tokens();panel();all();tabs();pending=false;try{localStorage.setItem('archetype-last',name);}catch(e){}
-}
-async function openCard(name){
-  await flush();
-  try{var d=JSON.parse(await ST.read(dir(name)+'/authornotes.json'));setCard(name,d);setStat('Saved '+clock(d.savedAt||Date.now()));toast('Opened '+name);}
-  catch(e){toast('Could not open "'+name+'": '+e.message,6000);}
+function setData(d){
+  C=d.cards.map(migrate);idx=Math.min(d.i||0,C.length-1);S=C[idx];T=Object.assign({},DEF,d.t);
+  sel=0;lastVer='';lastDraftAt=Date.now();tokens();panel();all();tabs();pending=false;
 }
 function dlgOpen(title){$('dtitle').textContent=title;var b=$('dlist');b.innerHTML='<div class="empty">Loading\u2026</div>';if(!$('dlg').open)$('dlg').showModal();return b;}
 function row(name,small,btns){var r=document.createElement('div');r.className='drow';var i=document.createElement('div');i.className='dinfo';
   i.innerHTML='<b></b><small></small>';i.firstChild.textContent=name;i.lastChild.textContent=small;r.appendChild(i);btns.forEach(function(b){r.appendChild(b);});return r;}
 function btn(t,fn,cls){var b=document.createElement('button');b.textContent=t;b.onclick=fn;if(cls)b.className=cls;return b;}
-async function openLoad(){
-  var b=dlgOpen('Open a note set');
-  try{
-    var own=await ls('/souln'),m={};
-    own.forEach(function(e){if(e.type==='folder')m[e.name]={name:e.name};});
-    await Promise.all(own.filter(function(e){return e.type==='folder';}).map(async function(e){var f=(await ls(e.path)).find(function(x){return x.name==='authornotes.json';});if(f)m[e.name].mod=f.modified;}));
-    var rows=Object.keys(m).map(function(k){return m[k];}).filter(function(r){return r.mod;});
-    rows.sort(function(a,b){return (b.mod||'').localeCompare(a.mod||'');});b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No note sets yet. Use New note set.</div>';
-    rows.forEach(function(r){b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No notes yet',
-      [btn('Open',async function(){$('dlg').close();openCard(r.name);})]));});
-  }catch(e){b.innerHTML='';b.textContent=e.message;}
-}
 async function openHist(){
-  if(!cname)return;var b=dlgOpen('Drafts: '+cname);
+  var b=dlgOpen('Backups');
   try{
-    var l=(await ls(dir(cname)+'/backups')).filter(function(e){return e.type==='file'&&/^(souln|archetype)_.*\.json$/.test(e.name);}).sort(function(a,b){return b.name.localeCompare(a.name);});b.innerHTML='';
-    if(!l.length)b.innerHTML='<div class="empty">No drafts yet. The current draft is autosaved; a backup draft is added every 30 minutes of work, or press Save draft (Ctrl+S).</div>';
-    l.forEach(function(v){var nm=v.name.replace(/^(souln|archetype)_|(_auto)?\.json$/g,'');
-      b.appendChild(row(nm,/_auto\.json$/.test(v.name)?'Automatic backup':'',[btn('Open',function(){restore(v,nm);}),btn('Delete',async function(){try{await ST.del(v.path);openHist();}catch(e){if(e.message!=='Cancelled')toast(e.message,6000);}})]));});
+    var l=(await ls(BK)).filter(function(e){return e.type==='file'&&/^souln_.*\.json$/.test(e.name);}).sort(function(a,b){return b.name.localeCompare(a.name);});b.innerHTML='';
+    if(!l.length)b.innerHTML='<div class="empty">No backups yet. Everything is autosaved to one file; a backup is added every 30 minutes of work, or press Save backup (Ctrl+S).</div>';
+    l.forEach(function(v){var nm=v.name.replace(/^souln_|(_auto)?\.json$/g,'');
+      b.appendChild(row(nm,/_auto\.json$/.test(v.name)?'Automatic backup':'',[btn('Restore',function(){restore(v,nm);}),btn('Delete',async function(){try{await ST.del(v.path);openHist();}catch(e){if(e.message!=='Cancelled')toast(e.message,6000);}})]));});
   }catch(e){b.innerHTML='';b.textContent=e.message;}
 }
 async function restore(v,nm){
-  if(!await hask('Open this draft?','The current draft is first saved as a new draft, then replaced by '+nm+'.','Open'))return;
+  if(!await hask('Restore this backup?','All notes are replaced by the ones in '+nm+'. The notes as they are now are first saved as a new backup.','Restore'))return;
   if(!await saveDraft())return;
-  try{var d=JSON.parse(await ST.read(v.path));var n=cname;setCard(n,d);markDirty();$('dlg').close();toast('Draft opened. It is now the current draft.');}
-  catch(e){toast('Could not open draft: '+e.message,6000);}
+  try{var d=JSON.parse(await ST.read(v.path));if(!d||!d.cards||!d.cards.length)throw Error('empty backup');setData(d);pending=true;await flush();$('dlg').close();toast('Backup restored');}
+  catch(e){toast('Could not restore: '+e.message,6000);}
 }
-function askName(taken){return new Promise(function(res){
-  var d=$('nm'),i=$('nmi'),er=$('nme');i.value='';er.textContent='';
-  function done(v){d.close();res(v);}
-  $('nmy').onclick=function(){var n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return;}
-    if(taken[n.toLowerCase()]){er.textContent='That note set exists. Use Open note set, or pick another name.';return;}done(n);};
-  $('nmn').onclick=function(){done(null);};i.onkeydown=function(e){if(e.key==='Enter')$('nmy').click();};d.oncancel=function(){res(null);};d.showModal();i.select();});}
-async function newCard(){
-  await flush();
-  try{var t={};(await ls('/souln')).forEach(function(e){if(e.type==='folder')t[e.name.toLowerCase()]=1;});
-    var n=await askName(t);if(!n)return;setCard(n,null);markDirty();await flush();}
-  catch(e){toast('Could not create: '+e.message,6000);}
+/* older layout: one note set per folder, /souln/<set>/authornotes.json. Imported once into the single file; old folders are left untouched. */
+async function migrateLegacy(){
+  var dirs=(await ls('/souln')).filter(function(e){return e.type==='folder'&&!/^backups$/i.test(e.name);}),sets=[];
+  for(var k=0;k<dirs.length;k++){var d=dirs[k],f=(await ls(d.path)).find(function(x){return x.name==='authornotes.json';});if(!f)continue;
+    try{sets.push({name:d.name,mod:Date.parse(f.modified)||0,d:JSON.parse(await ST.read(f.path))});}catch(e){toast('Could not import "'+d.name+'": '+e.message,6000);}}
+  if(!sets.length)return null;
+  sets.sort(function(a,b){return b.mod-a.mod;});
+  var cards=[];sets.forEach(function(s){s.d.cards.forEach(function(c,i){c=migrate(c);if(sets.length>1)c.label=s.name+' \u00b7 '+(c.label||('Note '+(i+1)));cards.push(c);});});
+  toast('Imported '+sets.length+' note set'+(sets.length>1?'s':'')+' into the single file');
+  return{v:2,t:sets[0].d.t,cards:cards,i:0};
 }
-$('hNew').onclick=newCard;$('hLoad').onclick=openLoad;$('hHist').onclick=openHist;$('hSave').onclick=saveDraft;$('dclose').onclick=function(){$('dlg').close();};
+async function initNotes(){
+  if(!inHub){setStat('Open this inside the hub app');return;}
+  setStat('Loading\u2026');
+  try{
+    var d=null;try{d=JSON.parse(await ST.read(NF));}catch(e){if(!MISSING.test(e.message))throw e;}
+    var fresh=false;
+    if(!d||!d.cards||!d.cards.length){d=await migrateLegacy();fresh=true;}
+    if(d)setData(d);
+    ready=true;lastDraftAt=Date.now();lastVer=sig();
+    if(fresh){pending=true;await flush();}else setStat('Saved '+clock(d.savedAt||Date.now()));
+  }catch(e){setStat('Could not load the notes');toast('Could not load: '+e.message,8000);}
+}
+$('hHist').onclick=openHist;$('hSave').onclick=saveDraft;$('dclose').onclick=function(){$('dlg').close();};
 addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveDraft();}});
 addEventListener('visibilitychange',function(){if(document.hidden)flush();});
 var lastFs='';setInterval(function(){var v='14px';try{v=parent.document.documentElement.style.getPropertyValue('--fs')||v;}catch(e){}if(v!==lastFs){lastFs=v;document.documentElement.style.setProperty('--fs',v);}},2000);
-function hubInit(){if(!inHub){setStat('Open this inside the hub app');return;}var l=null;try{l=localStorage.getItem('archetype-last');}catch(e){}if(l)openCard(l);}
+function hubInit(){initNotes();}
 
 load();tokens();panel();all();tabs();initSplit();$('pDay').onclick=function(){preset('day');};$('pNight').onclick=function(){preset('night');};hubInit();
 
