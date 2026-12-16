@@ -405,10 +405,11 @@ async function insCover(){                           // the cover Cardsmith save
   if(!card)return toast('Open or create a project first');
   const b=dlgOpen('Cover from Cardsmith');
   try{
-    const rows=(await Promise.all((await ls('/cardsmith')).filter(e=>e.type==='folder').map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='cover.png');return f&&{name:e.name,mod:f.modified,path:f.path}}))).filter(Boolean);
-    rows.sort((a,b)=>a.name===cname?-1:b.name===cname?1:(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
-    if(!rows.length)b.append(el('div',{className:'empty'},'No covers yet. In Cardsmith, export a PNG and press Save cover for Focusink.'));
-    rows.forEach(r=>b.append(drow(r.name+(r.name===cname?' (same name as this project)':''),'Cover saved '+stamp(Date.parse(r.mod)),el('button',{textContent:'Use cover',onclick:async()=>{
+    const same=n=>n.toLowerCase()===String(cname).toLowerCase();
+    const rows=(await ls('/cardsmith/covers')).filter(e=>e.type==='file'&&/\.png$/i.test(e.name)).map(e=>({name:e.name.replace(/\.png$/i,''),mod:e.modified,path:e.path}));
+    rows.sort((a,b)=>same(a.name)?-1:same(b.name)?1:(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
+    if(!rows.length)b.append(el('div',{className:'empty'},'No covers yet. In Cardsmith press Export, then Save cover for Focusink.'));
+    rows.forEach(r=>b.append(drow(r.name+(same(r.name)?' (same name as this project)':''),'Cover saved '+stamp(Date.parse(r.mod)),el('button',{textContent:'Use cover',onclick:async()=>{
       if(!await ask('Replace the card image?','The current image of '+cname+' is replaced by the cover from '+r.name+'. Older drafts keep their own image.','Replace'))return;
       try{const buf=await S.bin(r.path);$('#dlg').close();await setImage(new File([buf],'cover.png',{type:'image/png'}))}catch(e){toast('Could not read the cover: '+e.message,6000)}}}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
@@ -417,12 +418,11 @@ async function insNote(){                            // a finished note exported
   if(!card)return toast('Open or create a project first');
   const b=dlgOpen("Author's note from SOULN notes");
   try{
-    const ps=(await Promise.all((await ls('/souln')).filter(e=>e.type==='folder').map(async e=>({name:e.name,ex:await readJ(e.path+'/export.json')})))).filter(p=>p.ex&&p.ex.notes&&p.ex.notes.length);
-    ps.sort((a,b)=>a.name===cname?-1:b.name===cname?1:a.name.localeCompare(b.name));b.innerHTML='';
-    if(!ps.length)b.append(el('div',{className:'empty'},'No SOULN notes yet. Write a note set in SOULN notes and let it save.'));
+    const ex=await readJ('/souln/export.json'),notes=((ex&&ex.notes)||[]).filter(n=>n.html);b.innerHTML='';
+    if(!notes.length)b.append(el('div',{className:'empty'},'No SOULN notes yet. Write a note in SOULN notes and let it save.'));
     const put=(html,add)=>{const d=card.data;d.creator_notes=add&&d.creator_notes?d.creator_notes+'\n'+html:html;renderDefinition();preview();markDirty();$('#dlg').close();toast(add?'Note added to the end':'Author\u2019s note replaced')};
-    ps.forEach(p=>p.ex.notes.forEach(n=>b.append(drow(p.name+' \u00b7 '+n.label+(p.name===cname?' (same name as this project)':''),n.html.length.toLocaleString()+' characters \u00b7 exported '+stamp(p.ex.savedAt),
-      el('button',{textContent:'Replace',onclick:()=>put(n.html,false)}),el('button',{textContent:'Add to end',onclick:()=>put(n.html,true)})))));
+    notes.forEach(n=>b.append(drow(n.label,n.html.length.toLocaleString()+' characters \u00b7 exported '+stamp(ex.savedAt),
+      el('button',{textContent:'Replace',onclick:()=>put(n.html,false)}),el('button',{textContent:'Add to end',onclick:()=>put(n.html,true)}))));
   }catch(e){b.innerHTML='';b.append(el('div',{className:'empty'},e.message))}
 }
 async function insLore(){                            // entries from the Archiver library are copied into this project's lorebook
