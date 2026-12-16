@@ -11,7 +11,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:var(--fs)/1.4 'Segoe UI',system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--ln);background:var(--pn)}
-header .sp{flex:1}
+header .sp{flex:1}#cSel{width:auto;max-width:52vw;font-weight:700;padding:5px 8px}
 .tools{display:flex;align-items:center;gap:4px}
 button.ic{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 7px}
 button.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -48,7 +48,7 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 </style>
 </head>
 <body>
-<header><b id="cn">No cover open</b><span id="stat">Design freely, then press Save to name it</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New cover" aria-label="New cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><i class="div"></i><button class="ic" id="hLoad" title="Open a cover" aria-label="Open cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ic" id="hSave" title="Save a draft now (Ctrl+S). If no cover is open yet, this names and saves the design as a new cover. The current draft is also autosaved." aria-label="Save draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" disabled title="Drafts of this cover" aria-label="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
+<header><select id="cSel" aria-label="Cover" title="Switch cover"></select><span id="stat">Loading…</span><span class="sp"></span><div class="tools"><button class="ic" id="hNew" title="New cover" aria-label="New cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ic" id="hDup" title="Duplicate this cover" aria-label="Duplicate this cover"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button class="ic" id="hRen" title="Rename this cover" aria-label="Rename this cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ic" id="hDel" title="Delete this cover" aria-label="Delete this cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><i class="div"></i><button class="ic" id="hSave" title="Save a backup of the whole library now (Ctrl+S). Everything is also autosaved." aria-label="Save a backup of the whole library now (Ctrl+S). Everything is also autosaved."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button><button class="ic" id="hHist" title="Library backups" aria-label="Library backups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></header>
 <div class="app">
 <aside class="panel">
 <div class="tabs" role="group" aria-label="Template"><button data-tpl="cover">Cover</button><button data-tpl="quote">Quote</button><button data-tpl="trade">Trading</button></div>
@@ -106,7 +106,7 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 <dialog id="dlg"><div class="dh"><b id="dtitle"></b><button id="dclose">Close</button></div><div class="dbd" id="dlist"></div></dialog>
 <dialog id="nm"><div class="dh"><b>Name this cover</b></div><div class="dbd"><label>Cover name (its folder in Dropbox)</label><input type="text" id="nmi" maxlength="60"><div id="nme"></div></div><div class="ft"><button id="nmn">Cancel</button><button class="pri" id="nmy">Create</button></div></dialog>
 <dialog id="exd"><div class="dh"><b>Export</b><button id="exClose">Close</button></div><div class="dbd">
-<div class="exg"><button id="xPng">PNG<br><small>clean, no animated effects</small></button><button id="xPngFx">PNG with effects<br><small>effects frozen on one frame</small></button><button id="xGif">GIF<br><small>animated, widest support</small></button><button id="xWebp">WebP<br><small>animated, smaller and sharper</small></button></div>
+<div class="exg"><button class="pri" id="xFi" style="grid-column:1/-1">Save cover for Focusink<br><small>sharp PNG, 4x size, kept in Dropbox for Focusink</small></button><button id="xPng">PNG<br><small>clean, no animated effects</small></button><button id="xPngFx">PNG with effects<br><small>effects frozen on one frame</small></button><button id="xGif">GIF<br><small>animated, widest support</small></button><button id="xWebp">WebP<br><small>animated, smaller and sharper</small></button></div>
 <p class="hint" id="exMsg" style="max-width:none">Pick a format.</p><div class="res" id="exRes"></div></div></dialog>
 <dialog id="pvd"><div class="dh"><b>Animation preview</b><button id="pvClose">Close</button></div><div class="dbd res" id="pvBox"></div></dialog>
 <div id="toast"></div>
@@ -120,7 +120,7 @@ const S={tpl:'cover',img:SAMPLE,iw:400,ih:600,zoom:100,px:50,py:50,filter:'none'
 title:'Lumi Fox',sub:'Moonlit spirit',quote:'Not every light needs to be loud to find its way home.',attrib:'LOG 01 // OBSERVED, NOT POSED',
 name:'Lumi Fox',symbol:'07',legend:'Moonlit spirit // Fox',stats:[{n:'Wit',v:6},{n:'Grit',v:3},{n:'Charm',v:8}],abil:'Dusk Step: once per night, slip through any shadow and return unseen.',flavor:'I was never lost. I just took the scenic route.',
 banners:[{t:'5 greetings!',s:'slash',p:'tr'},{t:'Hidden mechanics',s:'tab',p:'ml'},{t:'Slow burn',s:'glitch',p:'bl'}],
-logo:'',lz:30,lx:50,ly:8,ah:380,hs:90,hatch:true,grain:true,glitch:false,prism:false,scan:false,tilt:true};
+logo:'',imgRef:'',logoRef:'',lz:30,lx:50,ly:8,ah:380,hs:90,hatch:true,grain:true,glitch:false,prism:false,scan:false,tilt:true};
 const STY=['tab','slash','glitch','data','label'],BS=b=>b.s==='sticker'?'slash':b.s==='stamp'?'data':b.s,POS={tl:'Top left',tr:'Top right',ml:'Mid left',mr:'Mid right',bl:'Bottom left',br:'Bottom right'};
 const W=360,RAT={'2:3':540,'5:7':504,'4:5':450,'1:1':360};
 
@@ -237,17 +237,17 @@ $('#addBanner').onclick=()=>{S.banners.push({t:'New banner',s:'slash',p:'tl'});l
 $('#pick').onclick=()=>$('#file').click();
 function loadImg(f){
   if(!f||!f.type.startsWith('image/'))return;const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.img=c.toDataURL('image/jpeg',.9);URL.revokeObjectURL(url);bake();markDirty()};
+  im.onload=()=>{const s=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.img=c.toDataURL('image/jpeg',.92);S.imgRef='';URL.revokeObjectURL(url);bake();markDirty()};
   im.onerror=()=>toast('Could not read that image');im.src=url}
 $('#file').onchange=e=>loadImg(e.target.files[0]);
 const st=$('#stage');st.ondragover=e=>e.preventDefault();st.ondrop=e=>{e.preventDefault();loadImg(e.dataTransfer.files[0])};
 $('#lpick').onclick=()=>$('#lfile').click();
-$('#lclear').onclick=()=>{S.logo='';render();markDirty()};
+$('#lclear').onclick=()=>{S.logo='';S.logoRef='';render();markDirty()};
 function loadLogo(f){
   if(!f||!f.type.startsWith('image/'))return;const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{const w0=im.naturalWidth||512,h0=im.naturalHeight||512,k=Math.min(1,600/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');URL.revokeObjectURL(url);render();markDirty()};
+  im.onload=()=>{const w0=im.naturalWidth||512,h0=im.naturalHeight||512,k=Math.min(1,1024/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');S.logoRef='';URL.revokeObjectURL(url);render();markDirty()};
   im.onerror=()=>toast('Could not read that image');im.src=url}
 $('#lfile').onchange=e=>{loadLogo(e.target.files[0]);e.target.value=''};
 const tl=$('#tl');
@@ -284,6 +284,16 @@ async function capture(scale){
   return html2canvas($('#card'),{scale,backgroundColor:null,useCORS:true,logging:false,ignoreElements:el=>el.classList&&el.classList.contains('live')});
 }
 const FRAMES=14,DELAY=90;
+async function saveForFocusink(){
+  const msg=$('#exMsg'),bs=document.querySelectorAll('#exd .exg button');bs.forEach(b=>b.disabled=true);$('#exRes').innerHTML='';
+  try{
+    if(!inHub)throw Error('open this inside the hub app');
+    msg.textContent='Rendering the card at 4x…';const base=await capture(4),blob=await blobOf(base,'image/png');
+    msg.textContent='Saving to Dropbox…';await ST.write(COV+'/'+fsafe(curName())+'.png',await blob.arrayBuffer());
+    showResult(blob,fname('png'));msg.textContent='Saved '+base.width+'×'+base.height+' px. In Focusink use From Cardsmith.';
+  }catch(e){msg.textContent='Could not save: '+e.message}
+  bs.forEach(b=>b.disabled=false);
+}
 const frames=base=>Array.from({length:FRAMES},(_,k)=>fxFrame(base,k,FRAMES,{}));
 const tick=()=>new Promise(r=>setTimeout(r));
 const blobOf=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
@@ -309,19 +319,13 @@ let lastUrl='';
 function showResult(blob,name){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(blob);
   $('#exRes').innerHTML=`<img alt="Export" src="${lastUrl}"><p><a class="dl" href="${lastUrl}" download="${esc(name)}">Download ${esc(name)}</a></p><p class="hint" style="max-width:none">${(blob.size/1024).toFixed(0)} KB. On a tablet, press and hold the picture to save it.</p>`;
-  if(blob.type==='image/png'&&inHub){const bt=document.createElement('button');bt.className='pri';bt.textContent='Save cover for Focusink';
-    bt.title='Keeps this PNG so Focusink can use it as a card image';
-    bt.onclick=async()=>{if(!cname){bt.textContent='Press Save first to name this cover';return}
-      bt.disabled=true;try{await ST.write(dir(cname)+'/cover.png',await blob.arrayBuffer());bt.textContent='Saved. Use it from Focusink (From Cardsmith).'}
-      catch(e){bt.textContent='Could not save: '+e.message;bt.disabled=false}};
-    $('#exRes').append(bt)}
 }
-const fname=ext=>(cname||'card').replace(/\s+/g,'_')+'_'+S.tpl+'.'+ext;
+const fname=ext=>(curName()||'card').replace(/\s+/g,'_')+'_'+S.tpl+'.'+ext;
 async function doExport(kind){
   const msg=$('#exMsg');document.querySelectorAll('#exd .exg button').forEach(b=>b.disabled=true);$('#exRes').innerHTML='';
   try{
     msg.textContent='Rendering the card…';
-    const anim=kind==='gif'||kind==='webp',base=await capture(anim?2:3);
+    const anim=kind==='gif'||kind==='webp',base=await capture(anim?2:4);
     if(kind==='png'){showResult(await blobOf(base,'image/png'),fname('png'))}
     else if(kind==='pngfx'){showResult(await blobOf(fxFrame(base,5,FRAMES,{hit:true,px:.45}),'image/png'),fname('png'))}
     else{msg.textContent='Building frames…';const fr=frames(base);await tick();msg.textContent='Encoding '+kind.toUpperCase()+'…';
@@ -332,7 +336,7 @@ async function doExport(kind){
 }
 $('#exp').onclick=()=>{$('#exMsg').textContent='Pick a format.';$('#exRes').innerHTML='';$('#exd').showModal()};
 $('#exClose').onclick=()=>$('#exd').close();
-$('#xPng').onclick=()=>doExport('png');$('#xPngFx').onclick=()=>doExport('pngfx');$('#xGif').onclick=()=>doExport('gif');$('#xWebp').onclick=()=>doExport('webp');
+$('#xFi').onclick=saveForFocusink;$('#xPng').onclick=()=>doExport('png');$('#xPngFx').onclick=()=>doExport('pngfx');$('#xGif').onclick=()=>doExport('gif');$('#xWebp').onclick=()=>doExport('webp');
 let pvT=0;
 $('#prev').onclick=async()=>{
   try{const base=await capture(1.5),fr=frames(base),box=$('#pvBox');box.innerHTML='';const cv=document.createElement('canvas');cv.width=base.width;cv.height=base.height;box.appendChild(cv);
@@ -340,8 +344,13 @@ $('#prev').onclick=async()=>{
   catch(e){toast('Preview failed: '+e.message,5000)}};
 $('#pvClose').onclick=()=>{clearInterval(pvT);$('#pvd').close()};
 
-/* ---------- Hub: design lives at /cardsmith/<card>/cardsmith.json, backups in /cardsmith/<card>/backups/cardsmith_<time>.json ---------- */
-let pending=false,cname='',lastVer='',asT=0,chain=Promise.resolve();
+/* ---------- Hub storage. ONE library file holds every cover:
+   /cardsmith/library.json            {v:2,cur,covers:[{id,name,S}],savedAt}  (small: pictures are referenced, not embedded)
+   /cardsmith/images/<hash>.jpg|png   every imported main image and logo, kept in Dropbox at full working size
+   /cardsmith/covers/<name>.png       written by "Save cover for Focusink"
+   /cardsmith/backups/cardsmith_<time>[_auto].json   whole-library backups ---------- */
+const LIBF='/cardsmith/library.json',IMG='/cardsmith/images',COV='/cardsmith/covers',BK='/cardsmith/backups';
+let pending=false,asT=0,chain=Promise.resolve(),LIB={covers:[],cur:''},libReady=false,known=new Set(),imgCache=new Map(),lastVer='',lastBackupAt=0;
 const inHub=parent!==window,wait=new Map();let seq=0;
 addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;const w=wait.get(d.id);if(!w)return;wait.delete(d.id);
   if(d.hub==='confirm-result')w.res(d.ok);else if(d.hub==='storage-result')d.ok?w.res(d.data):w.rej(Error(d.error))});
@@ -349,102 +358,165 @@ const hub=m=>new Promise((res,rej)=>{if(!inHub)return rej(Error('Open this modul
 const hask=(title,detail,yes)=>hub({hub:'confirm',title,detail,yes});
 const ST={list:p=>hub({hub:'storage',op:'list',path:p}),read:p=>hub({hub:'storage',op:'read',path:p}),bin:p=>hub({hub:'storage',op:'read',path:p,binary:true}),
   write:(p,data,add)=>hub({hub:'storage',op:'write',path:p,data,add}),del:p=>hub({hub:'storage',op:'delete',path:p})};
-const ls=async p=>{try{return await ST.list(p)}catch(e){if(/not_found/.test(e.message))return[];throw e}};
+const MISSING=/not_found|not found|404/i;
+const ls=async p=>{try{return await ST.list(p)}catch(e){if(MISSING.test(e.message))return[];throw e}};
 const pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+'-'+pad(d.getMinutes())+'-'+pad(d.getSeconds())};
 const clock=t=>pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());
-const dir=n=>'/cardsmith/'+n,fsafe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
+const fsafe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim().replace(/\.+$/,'').slice(0,60);
 const setStat=t=>{$('#stat').textContent=t};
 let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2400)}
-let lastDraftAt=0;
-const payload=()=>({v:1,S,savedAt:Date.now()});
-function markDirty(){if(!cname){setStat(inHub?'Not saved yet. Press Save to name this cover':'Open this inside the hub app');return}pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const cur=()=>LIB.covers.find(c=>c.id===LIB.cur)||{name:'',S:{}};
+const curName=()=>cur().name;
+
+/* pictures: imported once into Dropbox, referenced by path */
+const dataBuf=u=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);return a.buffer};
+const bufUrl=(buf,type)=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(Error('read failed'));f.readAsDataURL(new Blob([buf],{type}))});
+async function sha(buf){const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function pushImg(u,logo){
+  const buf=dataBuf(u),ext=logo?'png':'jpg',name=await sha(buf)+'.'+ext,path=IMG+'/'+name;
+  if(!known.has(name)){await ST.write(path,buf);known.add(name)}
+  return path;
+}
+const isSvg=u=>/^data:image\/svg/i.test(u||'');
+async function syncImages(s){                       // upload any picture that has no Dropbox copy yet
+  if(s.img&&!isSvg(s.img)&&!s.imgRef)s.imgRef=await pushImg(s.img,false);
+  if(!s.img||isSvg(s.img))s.imgRef='';
+  if(s.logo&&!s.logoRef)s.logoRef=await pushImg(s.logo,true);
+  if(!s.logo)s.logoRef='';
+}
+async function fetchImg(path,type){
+  if(imgCache.has(path))return imgCache.get(path);
+  const u=await bufUrl(await ST.bin(path),type);imgCache.set(path,u);if(imgCache.size>12)imgCache.delete(imgCache.keys().next().value);return u;
+}
+async function hydrate(s){
+  s.img=SAMPLE;s.logo='';
+  if(s.imgRef){try{s.img=await fetchImg(s.imgRef,'image/jpeg')}catch(e){toast('Picture missing in Dropbox: '+s.imgRef,6000);s.imgRef=''}}
+  if(s.logoRef){try{s.logo=await fetchImg(s.logoRef,'image/png')}catch(e){toast('Logo missing in Dropbox: '+s.logoRef,6000);s.logoRef=''}}
+}
+const slim=s=>{const o=clone({...s,img:'',logo:''});delete o.img;delete o.logo;return o};   // what goes into the library file
+
+/* the library */
+const libJson=()=>({v:2,cur:LIB.cur,covers:LIB.covers,savedAt:Date.now()});
+const libSig=()=>JSON.stringify(LIB.covers);
+function markDirty(){if(!libReady)return;pending=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
 const flush=()=>chain=chain.then(saveWorking);
 async function saveWorking(){
-  if(!cname||!pending)return;pending=false;
-  try{await ST.write(dir(cname)+'/cardsmith.json',JSON.stringify(payload()));setStat('Saved '+clock(Date.now()));
-    if(Date.now()-lastDraftAt>=30*60*1000&&sig()!==lastVer)await writeDraft(true)}   // automatic backup draft, at most one per 30 minutes of work
-  catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000)}
+  if(!libReady||!pending)return;pending=false;
+  try{
+    await syncImages(S);cur().S=slim(S);
+    await ST.write(LIBF,JSON.stringify(libJson()));setStat('Saved '+clock(Date.now()));
+    if(Date.now()-lastBackupAt>=30*60*1000&&libSig()!==lastVer)await writeBackup(true);   // automatic backup, at most one per 30 minutes of work
+  }catch(e){pending=true;setStat('Not saved');toast('Could not save: '+e.message,6000)}
 }
-const sig=()=>JSON.stringify(S);
-async function adopt(){
-  if(!inHub){toast('Open this inside the hub app');return false}
-  try{const t=new Set((await ls('/cardsmith')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase())),n=await askName(t);if(!n)return false;
-    cname=n;lastVer='';lastDraftAt=Date.now();$('#cn').textContent=n;$('#hHist').disabled=false;try{localStorage.setItem('cardsmith-last',n)}catch(e){}
-    pending=true;await flush();if(pending)return false;toast('Saved as new cover “'+n+'”');return true}
-  catch(e){toast('Could not save: '+e.message,6000);return false}
+async function saveBackup(){
+  if(!libReady)return;pending=true;await flush();if(pending)return;
+  if(libSig()===lastVer){toast('No changes since the last backup');return}
+  await writeBackup(false);
 }
-const unsavedNew=()=>!cname&&sig()!==JSON.stringify(DEFAULT);
-const discardOk=async()=>!unsavedNew()||hask('Discard this design?','It has not been saved yet. Use Save first to keep it.','Discard');
-async function saveDraft(){
-  if(!cname)return adopt();pending=true;await flush();if(pending)return false;
-  if(sig()===lastVer){toast('No changes since the last draft');return true}
-  return writeDraft(false)
-}
-async function writeDraft(auto){
+async function writeBackup(auto){
   const t=Date.now();
-  try{await ST.write(dir(cname)+'/backups/cardsmith_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify(payload()),true);lastVer=sig();lastDraftAt=t;if(!auto)toast('Draft saved '+stamp(t));return true}
-  catch(e){if(!auto)toast('Could not save draft: '+e.message,6000);return false}
+  try{await ST.write(BK+'/cardsmith_'+stamp(t)+(auto?'_auto':'')+'.json',JSON.stringify(libJson()),true);lastVer=libSig();lastBackupAt=t;if(!auto)toast('Backup saved '+stamp(t));return true}
+  catch(e){if(!auto)toast('Could not save backup: '+e.message,6000);return false}
 }
-function setCard(name,d){
-  const fresh=JSON.parse(JSON.stringify(DEFAULT));
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh,d&&d.S?d.S:{});
-  cname=name;lastVer='';lastDraftAt=Date.now();$('#cn').textContent=name;$('#hHist').disabled=false;
-  sync();lists();bake();pending=false;try{localStorage.setItem('cardsmith-last',name)}catch(e){}
+function fillSel(){
+  const s=$('#cSel');s.innerHTML='';
+  LIB.covers.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;s.appendChild(o)});s.value=LIB.cur;
+  $('#hDel').disabled=false;
 }
-async function openCard(name){
-  await flush();
-  try{const d=JSON.parse(await ST.read(dir(name)+'/cardsmith.json'));setCard(name,d);setStat('Saved '+clock(d.savedAt||Date.now()));toast('Opened '+name)}
-  catch(e){toast('Could not open "'+name+'": '+e.message,6000)}
+async function loadInto(c){                          // make cover c the working design
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clone(DEFAULT),clone(c.S||{}));
+  await hydrate(S);tfh=0;sync();lists();bake();
+}
+async function useCover(id){
+  if(!libReady||id===LIB.cur)return;
+  pending=true;await flush();if(pending){$('#cSel').value=LIB.cur;return}
+  const c=LIB.covers.find(x=>x.id===id);if(!c)return;
+  setStat('Opening…');LIB.cur=id;await loadInto(c);fillSel();pending=true;await flush();
+}
+function askName(taken,def,ok){return new Promise(res=>{
+  const d=$('#nm'),i=$('#nmi'),er=$('#nme');i.value=def||'';er.textContent='';$('#nmy').textContent=ok||'Create';const done=v=>{d.close();res(v)};
+  $('#nmy').onclick=()=>{const n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return}if(taken.has(n.toLowerCase())){er.textContent='Another cover already has that name.';return}done(n)};
+  $('#nmn').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')$('#nmy').click()};d.oncancel=()=>res(null);d.showModal();i.select()})}
+const takenNames=ex=>new Set(LIB.covers.filter(c=>c.id!==ex).map(c=>c.name.toLowerCase()));
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+async function addCover(name,s){
+  pending=true;await flush();if(pending)return;
+  const c={id:newId(),name,S:slim(s)};LIB.covers.push(c);LIB.cur=c.id;await loadInto(c);fillSel();pending=true;await flush();
+}
+async function newCover(){const n=await askName(takenNames(),'','Create');if(n)addCover(n,DEFAULT)}
+async function dupCover(){
+  pending=true;await flush();if(pending)return;
+  let n=curName()+' copy',k=2;const t=takenNames();while(t.has(n.toLowerCase()))n=curName()+' copy '+k++;
+  const nn=await askName(t,n,'Duplicate');if(nn)addCover(nn,S);
+}
+async function renameCover(){
+  const n=await askName(takenNames(LIB.cur),curName(),'Rename');if(!n||n===curName())return;
+  cur().name=n;fillSel();pending=true;await flush();
+}
+async function delCover(){
+  if(!await hask('Delete this cover?','“'+curName()+'” is removed from the library. Its pictures stay in Dropbox, and older backups still contain it.','Delete'))return;
+  const i=LIB.covers.findIndex(c=>c.id===LIB.cur);LIB.covers.splice(i,1);
+  if(!LIB.covers.length)LIB.covers.push({id:newId(),name:'Cover 1',S:slim(DEFAULT)});
+  const nx=LIB.covers[Math.min(i,LIB.covers.length-1)];LIB.cur=nx.id;await loadInto(nx);fillSel();pending=true;await flush();
 }
 function dlgOpen(title){$('#dtitle').textContent=title;$('#dlist').innerHTML='<div class="empty">Loading…</div>';if(!$('#dlg').open)$('#dlg').showModal();return $('#dlist')}
 function row(name,small,btns){const r=document.createElement('div');r.className='drow';const i=document.createElement('div');i.className='dinfo';i.innerHTML='<b></b><small></small>';i.firstChild.textContent=name;i.lastChild.textContent=small;r.appendChild(i);btns.forEach(b=>r.appendChild(b));return r}
 function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
-async function openLoad(){
-  const b=dlgOpen('Open a cover');
-  try{
-    const own=await ls('/cardsmith'),m={};
-    own.forEach(e=>{if(e.type==='folder')m[e.name]={name:e.name}});
-    await Promise.all(own.filter(e=>e.type==='folder').map(async e=>{const f=(await ls(e.path)).find(x=>x.name==='cardsmith.json');if(f)m[e.name].mod=f.modified}));
-    const rows=Object.values(m).filter(r=>r.mod);
-    rows.sort((a,b)=>(b.mod||'').localeCompare(a.mod||''));b.innerHTML='';
-    if(!rows.length)b.innerHTML='<div class="empty">No covers yet. Use New cover.</div>';
-    rows.forEach(r=>b.appendChild(row(r.name+(r.name===cname?' (open)':''),r.mod?'Latest draft '+stamp(Date.parse(r.mod)):'No design yet',
-      [btn('Open',async()=>{if(!await discardOk())return;$('#dlg').close();openCard(r.name)})])));
-  }catch(e){b.textContent=e.message}
-}
 async function openHist(){
-  if(!cname)return;const b=dlgOpen('Drafts: '+cname);
+  const b=dlgOpen('Library backups');
   try{
-    const l=(await ls(dir(cname)+'/backups')).filter(e=>e.type==='file'&&/^cardsmith_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
-    if(!l.length)b.innerHTML='<div class="empty">No drafts yet. The current draft is autosaved; a backup draft is added every 30 minutes of work, or press Save (Ctrl+S).</div>';
+    const l=(await ls(BK)).filter(e=>e.type==='file'&&/^cardsmith_.*\.json$/.test(e.name)).sort((a,b)=>b.name.localeCompare(a.name));b.innerHTML='';
+    if(!l.length)b.innerHTML='<div class="empty">No backups yet. Everything is autosaved to one file; a backup is added every 30 minutes of work, or press Save backup (Ctrl+S).</div>';
     l.forEach(v=>{const nm=v.name.replace(/^cardsmith_|(_auto)?\.json$/g,'');
-      b.appendChild(row(nm,/_auto\.json$/.test(v.name)?'Automatic backup':'',[btn('Open',()=>restore(v,nm)),btn('Delete',async()=>{try{await ST.del(v.path);openHist()}catch(e){if(e.message!=='Cancelled')toast(e.message,6000)}})]))});
+      b.appendChild(row(nm,/_auto\.json$/.test(v.name)?'Automatic backup':'',[btn('Restore',()=>restore(v,nm)),btn('Delete',async()=>{try{await ST.del(v.path);openHist()}catch(e){if(e.message!=='Cancelled')toast(e.message,6000)}})]))});
   }catch(e){b.textContent=e.message}
 }
 async function restore(v,nm){
-  if(!await hask('Open this draft?','The current draft is first saved as a new draft, then replaced by '+nm+'.','Open'))return;
-  if(!await saveDraft())return;
-  try{const d=JSON.parse(await ST.read(v.path)),n=cname;setCard(n,d);markDirty();$('#dlg').close();toast('Draft opened. It is now the current draft.')}
-  catch(e){toast('Could not open draft: '+e.message,6000)}
+  if(!await hask('Restore this backup?','All covers are replaced by the ones in '+nm+'. The library as it is now is first saved as a new backup.','Restore'))return;
+  pending=true;await flush();if(pending)return;if(!await writeBackup(false))return;
+  try{const d=JSON.parse(await ST.read(v.path));if(!d||!Array.isArray(d.covers)||!d.covers.length)throw Error('empty backup');
+    LIB={covers:d.covers,cur:d.covers.some(c=>c.id===d.cur)?d.cur:d.covers[0].id};await loadInto(cur());fillSel();pending=true;await flush();$('#dlg').close();toast('Backup restored')}
+  catch(e){toast('Could not restore: '+e.message,6000)}
 }
-function askName(taken){return new Promise(res=>{
-  const d=$('#nm'),i=$('#nmi'),er=$('#nme');i.value='';er.textContent='';const done=v=>{d.close();res(v)};
-  $('#nmy').onclick=()=>{const n=fsafe(i.value);if(!n){er.textContent='Enter a name.';return}if(taken.has(n.toLowerCase())){er.textContent='That cover exists. Use Open cover, or pick another name.';return}done(n)};
-  $('#nmn').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')$('#nmy').click()};d.oncancel=()=>res(null);d.showModal();i.select()})}
-async function newCard(){
-  if(!await discardOk())return;await flush();
-  try{const t=new Set((await ls('/cardsmith')).filter(e=>e.type==='folder').map(e=>e.name.toLowerCase())),n=await askName(t);if(!n)return;setCard(n,null);markDirty();await flush()}
-  catch(e){toast('Could not create: '+e.message,6000)}
+
+/* older layout: /cardsmith/<cover>/cardsmith.json with pictures embedded; imported once, old files are left untouched */
+async function migrateLegacy(){
+  const dirs=(await ls('/cardsmith')).filter(e=>e.type==='folder'&&!/^(images|covers|backups)$/i.test(e.name)),covers=[];let best=0,cur='';
+  for(const d of dirs){
+    const f=(await ls(d.path)).find(x=>x.name==='cardsmith.json');if(!f)continue;
+    try{const j=JSON.parse(await ST.read(f.path)),s=Object.assign(clone(DEFAULT),j.S||{});
+      await syncImages(s);covers.push({id:newId(),name:d.name,S:slim(s)});
+      const t=Date.parse(f.modified)||0;if(t>=best){best=t;cur=covers[covers.length-1].id}
+      const cv=(await ls(d.path)).find(x=>x.name==='cover.png');if(cv)await ST.write(COV+'/'+fsafe(d.name)+'.png',await ST.bin(cv.path))}
+    catch(e){toast('Could not import “'+d.name+'”: '+e.message,6000)}
+  }
+  if(covers.length)toast('Imported '+covers.length+' cover'+(covers.length>1?'s':'')+' into the library');
+  return covers.length?{covers,cur}:null;
 }
-$('#hNew').onclick=newCard;$('#hLoad').onclick=openLoad;$('#hHist').onclick=openHist;$('#hSave').onclick=saveDraft;$('#dclose').onclick=()=>$('#dlg').close();
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveDraft()}});
+async function initLib(){
+  if(!inHub){setStat('Open this inside the hub app');return}
+  setStat('Loading…');
+  try{
+    known=new Set((await ls(IMG)).map(e=>e.name));
+    let lib=null;try{lib=JSON.parse(await ST.read(LIBF))}catch(e){if(!MISSING.test(e.message))throw e}
+    let fresh=false;
+    if(!lib){lib=await migrateLegacy();fresh=true}
+    if(!lib||!lib.covers||!lib.covers.length){lib={cur:'',covers:[{id:newId(),name:'Cover 1',S:slim(DEFAULT)}]};fresh=true}
+    LIB={covers:lib.covers,cur:lib.covers.some(c=>c.id===lib.cur)?lib.cur:lib.covers[0].id};
+    await loadInto(cur());fillSel();libReady=true;lastBackupAt=Date.now();lastVer=libSig();
+    if(fresh){pending=true;await flush()}else setStat('Saved '+clock(lib.savedAt||Date.now()));
+  }catch(e){setStat('Could not load the library');toast('Could not load: '+e.message,8000)}
+}
+$('#cSel').onchange=e=>useCover(e.target.value);
+$('#hNew').onclick=newCover;$('#hDup').onclick=dupCover;$('#hRen').onclick=renameCover;$('#hDel').onclick=delCover;$('#hHist').onclick=openHist;$('#hSave').onclick=saveBackup;$('#dclose').onclick=()=>$('#dlg').close();
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveBackup()}});
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 let lastFs='';setInterval(()=>{let v='14px';try{v=parent.document.documentElement.style.getPropertyValue('--fs')||v}catch(e){}if(v!==lastFs){lastFs=v;document.documentElement.style.setProperty('--fs',v)}},2000);
 const DEFAULT=JSON.parse(JSON.stringify(S));
 sync();lists();bake();
-if(!inHub)setStat('Open this inside the hub app');
-else{let l=null;try{l=localStorage.getItem('cardsmith-last')}catch(e){}if(l)openCard(l)}
+initLib();
 </script>
 </body>
 </html>
