@@ -62,10 +62,8 @@ label{display:block;font-size:calc(var(--fs) - 2px);color:var(--mu);margin:6px 0
     <div>
       <div class="box"><h2>Images<span class="tip" data-tip="Paste the link of this project’s image post once (for example its imgchest.com post). Open then takes you straight to it in a new tab. Managing the images from here through the imgchest API is planned for later.">i</span></h2>
         <div class="lnk"><input type="text" id="imgpost" placeholder="https://imgchest.com/p/…"><button class="sm pri" id="imgOpen">Open</button><button class="sm" id="imgCopy">Copy</button></div></div>
-      <div class="box"><h2>Status and links</h2>
-        <div class="two"><div><label>Status</label><select id="status"><option value="draft">Draft</option><option value="testing">Testing</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
-        <div><label>Tags (your own)</label><input type="text" id="mtags" placeholder="comma separated"></div></div>
-        <h3>Published links</h3><div id="links"></div></div>
+      <div class="box"><h2>Links<span class="tip" data-tip="Where this project is published. Open takes you straight to the page.">i</span></h2>
+        <div id="links"></div></div>
       <div class="box"><h2>Note</h2><textarea id="note" placeholder="Anything you want to remember about this project…"></textarea></div>
     </div>
   </div></section>
@@ -83,8 +81,9 @@ label{display:block;font-size:calc(var(--fs) - 2px);color:var(--mu);margin:6px 0
 const $=s=>document.querySelector(s),el=(t,a,...k)=>{const n=document.createElement(t);Object.assign(n,a||{});k.forEach(c=>n.append(c));return n};
 const inHub=parent!==window,wait=new Map();let seq=0;
 addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;const w=wait.get(d.id);if(!w)return;wait.delete(d.id);
-  if(d.hub==='storage-result')d.ok?w.res(d.data):w.rej(Error(d.error))});
+  if(d.hub==='confirm-result')w.res(d.ok);else if(d.hub==='storage-result')d.ok?w.res(d.data):w.rej(Error(d.error))});
 const hub=m=>new Promise((res,rej)=>{if(!inHub)return rej(Error('Open this module inside the hub app'));const id='c'+(++seq);wait.set(id,{res,rej});parent.postMessage({...m,id},'*')});
+const hask=(title,detail,yes)=>hub({hub:'confirm',title,detail,yes});
 const ST={list:p=>hub({hub:'storage',op:'list',path:p}),read:p=>hub({hub:'storage',op:'read',path:p}),bin:p=>hub({hub:'storage',op:'read',path:p,binary:true}),
   write:(p,data,add)=>hub({hub:'storage',op:'write',path:p,data,add})};
 const ls=async p=>{try{return await ST.list(p)}catch(e){if(/not_found/.test(e.message))return[];throw e}};
@@ -104,7 +103,7 @@ async function copy(text,what){
 
 /* ---------- state ---------- */
 let cname=null,cardData=null,soul=null,meta=null,dirty=false,asT=null,chain=Promise.resolve(),projects=[];
-const blank=()=>({v:1,note:'',status:'draft',tags:'',folder:'',links:{chub:'',botbooru:'',wyvern:'',janitor:'',other:''}});
+const blank=()=>({v:1,note:'',folder:'',links:{flax:'',wyvern:'',botbooru:'',janitor:'',other:''}});
 const adir=()=>ARC+'/'+cname;
 function markDirty(){if(!cname)return;dirty=true;setStat('Unsaved changes');clearTimeout(asT);asT=setTimeout(flush,20000)}
 function flush(){clearTimeout(asT);return chain=chain.then(async()=>{if(!cname||!dirty)return;dirty=false;
@@ -138,16 +137,16 @@ async function openCard(n){
   try{localStorage.setItem('archiver-last',n)}catch(e){}   // Archiver's own memory: independent of the other modules
   const [w,s,m]=await Promise.all([readJ(FOCUS+'/'+n+'/working.json'),readJ(SOUL+'/export.json'),readJ(ARC+'/'+n+'/archiver.json')]);
   if(cname!==n)return;
-  cardData=w&&w.card&&w.card.data||null;soul=s;meta={...blank(),...(m||{})};meta.links={...blank().links,...(meta.links||{})};dirty=false;
+  cardData=w&&w.card&&w.card.data||null;soul=s;meta={...blank(),...(m||{})};meta.links={...blank().links,...(meta.links||{})};if(!meta.links.flax&&meta.links.chub)meta.links.flax=meta.links.chub;dirty=false;
   thumbFor(n);paintCard();view('card');setStat(cardData?'':'No Focusink draft found for this project')}
 async function thumbFor(n){const t=$('#thumb');t.hidden=true;try{const buf=await ST.bin(FOCUS+'/'+n+'/card.png');if(cname!==n)return;t.src=URL.createObjectURL(new Blob([buf],{type:'image/png'}));t.hidden=false}catch(e){}}
 
 /* ---------- Copy column ---------- */
-function crow(label,sub,text,peekText){
+function crow(label,sub,text,peekText,extra){
   const l=el('div',{className:'l'},el('b',{title:label},label),el('small',{},sub)),r=el('div',{className:'crow'},l),cp=el('button',{className:'sm pri',textContent:'Copy',disabled:!text,onclick:()=>copy(text,label)});
-  if(peekText==null){r.append(cp);return r}
+  if(peekText==null){if(extra)r.append(extra);r.append(cp);return r}
   const p=el('div',{className:'peek',hidden:true,textContent:peekText.slice(0,600)+(peekText.length>600?'…':'')});
-  r.append(el('button',{className:'sm',textContent:'Peek',onclick:e=>{p.hidden=!p.hidden;e.target.textContent=p.hidden?'Peek':'Hide'}}),cp);return el('div',{},r,p)}
+  r.append(el('button',{className:'sm',textContent:'Peek',onclick:e=>{p.hidden=!p.hidden;e.target.textContent=p.hidden?'Peek':'Hide'}}));if(extra)r.append(extra);r.append(cp);return el('div',{},r,p)}
 function paintCard(){
   const b=$('#copyBody');b.innerHTML='';const d=cardData;
   if(!d)b.append(el('div',{className:'empty'},'This project has no saved Focusink draft yet. Open it in Focusink and let it save.'));
@@ -163,20 +162,35 @@ function paintCard(){
     const es=(d.character_book&&d.character_book.entries)||[];
     b.append(el('h3',{},'Lorebook entries ('+es.length+')'));
     if(!es.length)b.append(el('div',{className:'hint'},'This project has no lorebook entries.'));
-    es.forEach((e,i)=>b.append(crow(e.comment||e.name||'Entry '+(i+1),(e.constant?'constant · ':'')+((e.keys||[]).join(', ')||'no keys'),e.content||'',e.content||'')))}
-  $('#status').value=meta.status;$('#mtags').value=meta.tags;$('#note').value=meta.note;$('#imgpost').value=meta.folder;paintLinks()}
+    es.forEach((e,i)=>b.append(crow(e.comment||e.name||'Entry '+(i+1),(e.constant?'constant · ':'')+((e.keys||[]).join(', ')||'no keys'),e.content||'',e.content||'',el('button',{className:'sm',textContent:'Remove',onclick:()=>removeEntry(cname,e)}))))}
+  $('#note').value=meta.note;$('#imgpost').value=meta.folder;paintLinks()}
 
 /* ---------- Details column ---------- */
-const PL=[['chub','Chub'],['botbooru','BotBooru'],['wyvern','Wyvern'],['janitor','Janitor'],['other','Other']];
+const PL=[['flax','Flax'],['wyvern','Wyvern'],['botbooru','BotBooru'],['janitor','Janitor'],['other','Other']];
 function paintLinks(){const b=$('#links');b.innerHTML='';PL.forEach(([k,n])=>{const i=el('input',{type:'text',value:meta.links[k]||'',placeholder:'https://…'});
   i.oninput=()=>{meta.links[k]=i.value.trim();markDirty()};
   b.append(el('div',{className:'lnk'},el('span',{},n),i,el('button',{className:'sm',textContent:'Open',onclick:()=>openUrl(i.value)}),el('button',{className:'sm',textContent:'Copy',onclick:()=>i.value&&copy(i.value,n+' link')})))})}
 function openUrl(u){u=(u||'').trim();if(!/^https?:\/\//i.test(u))return toast('Paste a full address starting with https:// first');window.open(u,'_blank','noopener')}
-$('#status').onchange=e=>{meta.status=e.target.value;markDirty()};
-$('#mtags').oninput=e=>{meta.tags=e.target.value;markDirty()};
 $('#note').oninput=e=>{meta.note=e.target.value;markDirty()};$('#note').onblur=flush;
 $('#imgpost').oninput=e=>{meta.folder=e.target.value.trim();markDirty()};
 $('#imgOpen').onclick=()=>openUrl($('#imgpost').value);$('#imgCopy').onclick=()=>$('#imgpost').value&&copy($('#imgpost').value,'image post link');
+
+/* ---------- removing a lorebook entry: edits the project's Focusink draft ---------- */
+const entNm=e=>e.comment||e.name||'',entKey=e=>JSON.stringify(e.keys||[]);
+async function removeEntry(card,entry){
+  if(!await hask('Remove this lorebook entry?','“'+(entNm(entry)||'Untitled entry')+'” is deleted from the lorebook of '+card+'. If Focusink has this project open, reload it there first, or it can save the entry back.','Remove'))return;
+  const path=FOCUS+'/'+card+'/working.json';
+  try{
+    const w=JSON.parse(await ST.read(path)),bk=w.card&&w.card.data&&w.card.data.character_book,es=(bk&&bk.entries)||[];
+    const i=es.findIndex(e=>e.content===entry.content&&entNm(e)===entNm(entry)&&entKey(e)===entKey(entry));
+    if(i<0){toast('That entry is not in the draft any more. Rebuild the index to refresh the list.',6000);return}
+    es.splice(i,1);w.savedAt=Date.now();await ST.write(path,JSON.stringify(w));
+    if(card===cname&&cardData){cardData=w.card.data;paintCard()}
+    if(lib&&lib.entries){const j=lib.entries.findIndex(x=>x.card===card&&x.entry.content===entry.content&&entNm(x.entry)===entNm(entry)&&entKey(x.entry)===entKey(entry));
+      if(j>=0){lib.entries.splice(j,1);try{await ST.write(ARC+'/lorebook-index.json',JSON.stringify(lib))}catch(e){}}if(cur==='lib')paintLib()}
+    toast('Entry removed');
+  }catch(e){toast('Could not remove: '+e.message,6000)}
+}
 
 /* ---------- Lorebook library (entries from every project) ---------- */
 let lib=null;
@@ -199,6 +213,7 @@ function paintLib(){const L=$('#llist');L.innerHTML='';
       el('div',{className:'bt'},
         el('button',{className:'sm',textContent:'Peek',onclick:e=>{p.hidden=!p.hidden;e.target.textContent=p.hidden?'Peek':'Hide'}}),
         el('button',{className:'sm',textContent:'Keys',disabled:!k,onclick:()=>copy(k,'keys')}),
+        el('button',{className:'sm',textContent:'Remove',onclick:()=>removeEntry(x.card,x.entry)}),
         el('button',{className:'sm pri',textContent:'Copy',onclick:()=>copy(x.entry.content||'','entry')}))))});
   if(hit.length>300)L.append(el('div',{className:'hint'},'Showing the first 300 of '+hit.length+'. Refine the search.'));
   if(!hit.length)L.append(el('div',{className:'empty'},'Nothing matches.'))}
