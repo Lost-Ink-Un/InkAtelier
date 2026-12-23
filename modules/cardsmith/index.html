@@ -25,10 +25,13 @@ input[type=color]{width:100%;height:26px;border:1px solid var(--ln);border-radiu
 button{font:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--ctl);color:var(--tx);border-radius:7px;padding:4px 9px}
 button:disabled{opacity:.45;cursor:default}header button{margin:0}
 button.pri{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
-details{border-top:1px solid var(--ln)}details:first-of-type{border-top:0}
-summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;padding:7px 2px;font-size:calc(var(--fs) - 2px);font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);user-select:none}
-summary::-webkit-details-marker{display:none}summary::before{content:'\25B8';font-size:10px;transition:transform .15s}details[open]>summary::before{transform:rotate(90deg)}
-summary input{margin:0;accent-color:var(--ac)}summary .tip{margin-left:auto}
+details.top{border-top:1px solid var(--ln)}details.top:first-of-type{border-top:0}
+details.top>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:9px 2px;font-size:var(--fs);font-weight:700;color:var(--tx);user-select:none}
+details.top>summary::-webkit-details-marker{display:none}details.top>summary::before{content:'\25B8';font-size:11px;color:var(--mu);transition:transform .15s}details.top[open]>summary::before{transform:rotate(90deg)}
+.blk{border-top:1px solid var(--ln);padding:6px 2px 8px}.blk:first-of-type{border-top:0;padding-top:0}
+.blk h3{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:calc(var(--fs) - 2px);font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu)}
+.blk h3 input{margin:0;accent-color:var(--ac)}.blk h3 label{margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}.blk h3 .tip{margin-left:auto}
+.fx{display:grid;grid-template-columns:18px 78px 1fr;gap:6px;align-items:center;margin:3px 0}.fx label{margin:0;color:var(--tx)}.fx input[type=checkbox]{margin:0;accent-color:var(--ac)}
 .bd2{padding:0 2px 8px}
 .rg{display:grid;grid-template-columns:70px 1fr;gap:6px;align-items:center;margin:2px 0}.rg label{margin:0}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:3px 0}.g2 label{margin:2px 0 1px}
@@ -58,74 +61,69 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 <div class="app">
 <aside class="panel">
 
-<details open><summary><input type="checkbox" data-k="bgOn" id="bgOn" aria-label="Use background"><label for="bgOn" style="margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer">Background</label><span class="tip" data-tip="A mosaic of up to 9 pictures behind the main image, at lowered opacity. Fill each slot with a link from an image host, or load a file from this device.">i</span></summary><div class="bd2">
+<details class="top" id="gImages" open><summary>Images</summary>
+
+<div class="blk"><h3><input type="checkbox" data-k="bgOn" id="bgOn" aria-label="Use background"><label for="bgOn">Background</label><span class="tip" data-tip="A mosaic of up to 9 pictures behind the main image, at lowered opacity. Fill each slot with a link from an image host, or load a file from this device. With an odd number, the odd picture becomes a tall one on the left.">i</span></h3>
 <div class="rg"><label>Images</label><input type="range" data-k="bgN" min="1" max="9"></div>
 <div class="rg"><label>Opacity</label><input type="range" data-k="bgo" min="0" max="100"></div>
 <div class="rg"><label>Colour</label><input type="color" data-k="bgc"></div>
-<div id="slots"></div><input type="file" id="sfile" accept="image/*" hidden>
-</div></details>
+<div id="slots"></div><input type="file" id="sfile" accept="image/*" hidden></div>
 
-<details open><summary>Main image<span class="tip" data-tip="The front picture, drawn above the background. A PNG with a transparent background lets the mosaic show around it.">i</span></summary><div class="bd2">
+<div class="blk"><h3>Main image<span class="tip" data-tip="The front picture, drawn above the background. A PNG with a transparent background lets the mosaic show around it.">i</span></h3>
 <input type="file" id="file" accept="image/*" hidden>
 <div class="row"><button class="pri" id="pick">Choose image</button><button id="mrem">Remove</button></div>
 <div class="rg"><label>Fit</label><select data-k="fit"><option value="fill">Fill the art area</option><option value="whole">Show the whole image</option></select></div>
 <div class="rg"><label>Zoom</label><input type="range" data-k="zoom" min="30" max="300"></div>
 <div class="rg"><label>Left/right</label><input type="range" data-k="px" min="0" max="100"></div>
-<div class="rg"><label>Up/down</label><input type="range" data-k="py" min="0" max="100"></div>
-<div class="rg"><label>Filter</label><select data-k="filter"><option value="none">None</option><option value="grayscale(1) contrast(1.1)">Noir</option><option value="sepia(.7) saturate(1.2)">Vintage</option><option value="saturate(1.5) contrast(1.05)">Vivid</option><option value="brightness(1.08) saturate(.85)">Dreamy</option><option value="hue-rotate(40deg) saturate(1.2)">Shift</option></select></div>
-</div></details>
+<div class="rg"><label>Up/down</label><input type="range" data-k="py" min="0" max="100"></div></div>
 
-<details><summary>Bleed<span class="tip" data-tip="Adds space above and/or below the art, filled with a colour that fades into the picture. Use it to make room for the title, logo or banners when the whole image must stay visible.">i</span></summary><div class="bd2">
-<div class="rg"><label>Top</label><input type="range" data-k="bT" min="0" max="200"></div>
-<div class="rg"><label>Bottom</label><input type="range" data-k="bB" min="0" max="200"></div>
-<div class="rg"><label>Blend</label><input type="range" data-k="bl" min="0" max="160"></div>
-<div class="g2"><div><label>Top colour</label><input type="color" data-k="bcT"></div><div><label>Bottom colour</label><input type="color" data-k="bcB"></div></div>
-</div></details>
-
-<details><summary>Logo</summary><div class="bd2">
+<div class="blk"><h3>Logo</h3>
 <input type="file" id="lfile" accept="image/*" hidden>
 <div class="row"><button class="pri" id="lpick">Choose logo</button><button id="lclear" disabled>Remove</button></div>
 <div id="lctl" hidden><div class="rg"><label>Size</label><input type="range" data-k="lz" min="5" max="100"></div>
 <div class="rg"><label>Left/right</label><input type="range" data-k="lx" min="0" max="100"></div>
-<div class="rg"><label>Up/down</label><input type="range" data-k="ly" min="0" max="100"></div></div>
-</div></details>
+<div class="rg"><label>Up/down</label><input type="range" data-k="ly" min="0" max="100"></div></div></div>
 
-<details open><summary><input type="checkbox" data-k="showTitle" id="shT" aria-label="Show title"><label for="shT" style="margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer">Title</label></summary><div class="bd2">
-<div class="g2"><div><label>Title</label><input type="text" data-k="title"></div><div><label>Tagline</label><input type="text" data-k="sub"></div></div>
-</div></details>
+<div class="blk"><h3>Bleed<span class="tip" data-tip="Adds space above and/or below the art, filled with a colour that fades into the picture. Use it to make room for the name, logo or banners when the whole image must stay visible.">i</span></h3>
+<div class="rg"><label>Top</label><input type="range" data-k="bT" min="0" max="200"></div>
+<div class="rg"><label>Bottom</label><input type="range" data-k="bB" min="0" max="200"></div>
+<div class="rg"><label>Blend</label><input type="range" data-k="bl" min="0" max="160"></div>
+<div class="g2"><div><label>Top colour</label><input type="color" data-k="bcT"></div><div><label>Bottom colour</label><input type="color" data-k="bcB"></div></div></div>
+</details>
 
-<details open><summary>Banners<span class="tip" data-tip="Short tags laid over the art, such as '5 greetings!'. Position picks the corner or side they stack in.">i</span></summary><div class="bd2">
-<div id="banners"></div><button id="addBanner">Add banner</button>
-</div></details>
+<details class="top" id="gText"><summary>Text</summary>
 
-<details><summary><input type="checkbox" data-k="modQuote" id="mq" aria-label="Show quote"><label for="mq" style="margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer">Quote</label></summary><div class="bd2">
-<label>Tab title</label><input type="text" data-k="qtitle"><label>Quote</label><textarea data-k="quote"></textarea><label>Attribution</label><input type="text" data-k="attrib">
-</div></details>
+<div class="blk"><h3>Banners<span class="tip" data-tip="Short tags laid over the art, such as '5 greetings!'. Position picks the corner or side they stack in.">i</span></h3>
+<div id="banners"></div><button id="addBanner">Add banner</button></div>
 
-<details open><summary><input type="checkbox" data-k="modTrade" id="mt" aria-label="Show text field"><label for="mt" style="margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer">Text field</label><span class="tip" data-tip="The trading-card text block: name, stats, abilities and a flavor line.">i</span></summary><div class="bd2">
+<div class="blk"><h3><input type="checkbox" data-k="modQuote" id="mq" aria-label="Show quote"><label for="mq">Quote</label></h3>
+<label>Tab title</label><input type="text" data-k="qtitle"><label>Quote</label><textarea data-k="quote"></textarea><label>Attribution</label><input type="text" data-k="attrib"></div>
+
+<div class="blk"><h3><input type="checkbox" data-k="modTrade" id="mt" aria-label="Show text field"><label for="mt">Text field</label><span class="tip" data-tip="The name, number, legend, stats, abilities and flavor line. The name can sit in the text field or over the art, where it works as the card title.">i</span></h3>
 <div class="g2"><div><label>Name</label><input type="text" data-k="name"></div><div><label>Number / symbol</label><input type="text" data-k="symbol"></div></div>
 <label>Legend (class, species)</label><input type="text" data-k="legend">
+<div class="rg"><label>Placement</label><select data-k="npos"><option value="field">In the text field</option><option value="bottom">Over the art, bottom</option><option value="top">Over the art, top</option></select></div>
+<div class="rg"><label>Name size</label><input type="range" data-k="nsz" min="14" max="64"></div>
 <label>Stats (1 to 8)</label><div id="stats"></div><button id="addStat">Add stat</button>
-<label>Abilities / narration</label><textarea data-k="abil"></textarea><label>Flavor quote</label><input type="text" data-k="flavor">
-</div></details>
+<label>Abilities / narration</label><textarea data-k="abil"></textarea><label>Flavor quote</label><input type="text" data-k="flavor"></div>
+</details>
 
-<details><summary>Frame</summary><div class="bd2">
+<details class="top" id="gCanvas"><summary>Canvas</summary>
+
+<div class="blk"><h3>Frame</h3>
 <div class="rg"><label>Art height</label><input type="range" data-k="ah" min="200" max="800" step="2"></div>
 <div class="rg"><label>Divider</label><select data-k="div"><option value="crack">Crack</option><option value="checker">Checker</option><option value="bar">Bar</option><option value="none">None</option></select></div>
 <div class="rg"><label>Look</label><select data-k="mode"><option value="day">Day: pastel blue</option><option value="night">Night: hidden layer</option></select></div>
 <div class="g2"><div><label>Accent</label><input type="color" data-k="accent"></div><div><label>Alert (red)</label><input type="color" data-k="alert"></div></div>
-<div class="rg"><label>Corners</label><input type="range" data-k="radius" min="0" max="36"></div>
-</div></details>
+<div class="rg"><label>Corners</label><input type="range" data-k="radius" min="0" max="36"></div></div>
 
-<details><summary>Effects</summary><div class="bd2">
-<div class="chk"><input type="checkbox" id="e1" data-k="hatch"><label for="e1">Hatch texture</label></div>
-<div class="rg"><label>Strength</label><input type="range" data-k="hs" min="0" max="100"></div>
-<div class="chk"><input type="checkbox" id="e2" data-k="grain"><label for="e2">Grain</label></div>
-<div class="chk"><input type="checkbox" id="e3" data-k="glitch"><label for="e3">Glitch<span class="tip" data-tip="Animated: shifting slices and a red and cyan colour split. Shows in Preview animation and in exports made with effects.">i</span></label></div>
-<div class="chk"><input type="checkbox" id="e4" data-k="prism"><label for="e4">Prism foil</label></div>
-<div class="chk"><input type="checkbox" id="e5" data-k="scan"><label for="e5">Scanlines</label></div>
-<div class="chk"><input type="checkbox" id="e6" data-k="tilt"><label for="e6">3D tilt in preview<span class="tip" data-tip="The card leans toward your pointer while you look at it. Preview only, never exported.">i</span></label></div>
-</div></details>
+<div class="blk"><h3>Effects<span class="tip" data-tip="Tick an effect to apply it; its slider sets how strong it is. Glitch is animated and shows in Preview animation and in exports made with effects. Prism and Scanlines show live and animate in those exports.">i</span></h3>
+<div class="fx"><input type="checkbox" id="e1" data-k="hatch"><label for="e1">Hatch</label><input type="range" data-k="hs" min="0" max="100" aria-label="Hatch strength"></div>
+<div class="fx"><input type="checkbox" id="e2" data-k="grain"><label for="e2">Grain</label><input type="range" data-k="grs" min="0" max="100" aria-label="Grain strength"></div>
+<div class="fx"><input type="checkbox" id="e3" data-k="glitch"><label for="e3">Glitch</label><input type="range" data-k="gls" min="0" max="100" aria-label="Glitch strength"></div>
+<div class="fx"><input type="checkbox" id="e4" data-k="prism"><label for="e4">Prism foil</label><input type="range" data-k="prs" min="0" max="100" aria-label="Prism strength"></div>
+<div class="fx"><input type="checkbox" id="e5" data-k="scan"><label for="e5">Scanlines</label><input type="range" data-k="scs" min="0" max="100" aria-label="Scanline strength"></div></div>
+</details>
 </aside>
 
 <main class="stagewrap">
@@ -148,28 +146,34 @@ dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FH="Impact,'Arial Narrow Bold','Arial Black',sans-serif",FT="'Arial Black','Segoe UI Black','Helvetica Neue',Impact,sans-serif",FB="'Segoe UI','Helvetica Neue',Arial,sans-serif",FM="'Courier New',Courier,monospace";
 const SAMPLE='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a6b"/><stop offset=".55" stop-color="#4c8dff"/><stop offset="1" stop-color="#cfe0ff"/></linearGradient></defs><rect width="400" height="600" fill="url(#s)"/><circle cx="280" cy="210" r="70" fill="#eef4ff"/><path d="M0 430 L90 330 L170 410 L260 310 L400 440 V600 H0Z" fill="#14205c"/><path d="M0 500 L120 430 L220 500 L320 420 L400 490 V600 H0Z" fill="#0a1330"/></svg>`);
-const S={v:3,img:SAMPLE,noImg:false,iw:400,ih:600,fit:'fill',zoom:100,px:50,py:50,filter:'none',mode:'day',accent:'#4C8DFF',alert:'#E8112D',radius:14,ah:420,div:'crack',
+const S={v:4,img:'',noImg:true,iw:400,ih:600,fit:'fill',zoom:100,px:50,py:50,mode:'day',accent:'#4C8DFF',alert:'#E8112D',radius:14,ah:420,div:'crack',
 bgOn:false,bgN:4,bgo:45,bgc:'#0A1330',bgs:Array.from({length:9},()=>({u:'',ref:''})),
 bT:0,bB:0,bl:60,bcT:'#0A1330',bcB:'#0A1330',
-showTitle:true,title:'Lumi Fox',sub:'Moonlit spirit',
-modQuote:false,qtitle:'Log 01',quote:'Not every light needs to be loud to find its way home.',attrib:'LOG 01 // OBSERVED, NOT POSED',
-modTrade:true,name:'Lumi Fox',symbol:'07',legend:'Moonlit spirit // Fox',stats:[{n:'Wit',v:6},{n:'Grit',v:3},{n:'Charm',v:8}],abil:'Dusk Step: once per night, slip through any shadow and return unseen.',flavor:'I was never lost. I just took the scenic route.',
-banners:[{t:'5 greetings!',s:'slash',p:'tr'},{t:'Hidden mechanics',s:'tab',p:'ml'},{t:'Slow burn',s:'glitch',p:'bl'}],
-logo:'',imgRef:'',logoRef:'',lz:30,lx:50,ly:8,hs:90,hatch:true,grain:true,glitch:false,prism:false,scan:false,tilt:true};
+modQuote:false,qtitle:'',quote:'',attrib:'',
+modTrade:false,name:'',symbol:'',legend:'',npos:'field',nsz:34,stats:[],abil:'',flavor:'',
+banners:[],
+logo:'',imgRef:'',logoRef:'',lz:30,lx:50,ly:8,hs:90,hatch:false,grain:false,grs:50,glitch:false,gls:50,prism:false,prs:50,scan:false,scs:50};
 const STY=['tab','slash','glitch','data','label'],BS=b=>b.s==='sticker'?'slash':b.s==='stamp'?'data':b.s,POS={tl:'Top left',tr:'Top right',ml:'Mid left',mr:'Mid right',bl:'Bottom left',br:'Bottom right'};
-const W=360,ROWS={1:[1],2:[2],3:[1,2],4:[2,2],5:[2,3],6:[2,2,2],7:[2,3,2],8:[2,3,3],9:[3,3,3]};
+const W=360,COLS={1:[1],2:[1,1],3:[1,2],4:[2,2],5:[1,2,2],6:[3,3],7:[1,3,3],8:[4,4],9:[3,3,3]};   // cells per column; an odd image out becomes the tall first column
 let BGI=[];   // background pictures at runtime: {src,iw,ih,dirty,remote}; only {u,ref} of each slot is saved
 
 /* cards saved by older versions had three templates; fold them into the single layout */
 function migrateS(o){
-  o=o||{};if(o.v>=3)return o;
-  const t=o.tpl;
-  if(t==='quote'){o.modQuote=true;o.modTrade=false;o.showTitle=false;o.qtitle=o.title||''}
-  else if(t==='trade'){o.modTrade=true;o.modQuote=false;o.showTitle=false}
-  else{o.modTrade=false;o.modQuote=false;o.showTitle=true}
-  const fixed={'2:3':540,'5:7':504,'4:5':450,'1:1':360}[o.ratio];
-  if(o.ratio!=='dyn'&&fixed)o.ah=t==='quote'?Math.round(fixed*.62):t==='trade'?Math.max(200,fixed-170):fixed;
-  delete o.tpl;delete o.ratio;o.v=3;return o;
+  o=o||{};
+  if(!(o.v>=3)){
+    const t=o.tpl;
+    if(t==='quote'){o.modQuote=true;o.modTrade=false;o.showTitle=false;o.qtitle=o.title||''}
+    else if(t==='trade'){o.modTrade=true;o.modQuote=false;o.showTitle=false}
+    else{o.modTrade=false;o.modQuote=false;o.showTitle=true}
+    const fixed={'2:3':540,'5:7':504,'4:5':450,'1:1':360}[o.ratio];
+    if(o.ratio!=='dyn'&&fixed)o.ah=t==='quote'?Math.round(fixed*.62):t==='trade'?Math.max(200,fixed-170):fixed;
+    delete o.tpl;delete o.ratio;o.v=3;
+  }
+  if(o.v<4){   // the separate title became the name in the text field
+    if(o.showTitle&&o.title&&!o.modTrade){o.modTrade=true;o.name=o.title;o.legend=o.sub||'';o.symbol='';o.stats=[];o.abil='';o.flavor='';o.npos='bottom';o.nsz=38}
+    delete o.showTitle;delete o.title;delete o.sub;delete o.filter;delete o.tilt;o.v=4;
+  }
+  return o;
 }
 
 /* ---------- look helpers (export-safe: no clip-path or blend modes in the card itself) ---------- */
@@ -184,15 +188,11 @@ const tagCss=p=>`position:relative;z-index:2;display:inline-block;margin:-9px 0 
 const checker=(c,bg,z)=>`height:${z}px;background-color:${bg};background-image:linear-gradient(45deg,${c} 25%,transparent 25%,transparent 75%,${c} 75%),linear-gradient(45deg,${c} 25%,transparent 25%,transparent 75%,${c} 75%);background-size:${z}px ${z}px;background-position:0 0,${z/2}px ${z/2}px;`;
 const urlq=u=>String(u).replace(/"/g,'%22');
 
-/* ---------- main image: filter baked into the picture so exports match the preview ---------- */
-let view={key:'',url:''};
-const curImg=()=>view.key===S.filter+'|'+(S.img||'').length?view.url:S.img;
+/* ---------- main image ---------- */
+const curImg=()=>S.img;
 function bake(){
-  if(!S.img){view={key:'',url:''};render();return}
-  const im=new Image();im.onload=()=>{S.iw=im.width;S.ih=im.height;const key=S.filter+'|'+S.img.length;
-    if(S.filter==='none')view={key,url:S.img};
-    else{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.filter=S.filter;g.drawImage(im,0,0);view={key,url:c.toDataURL(S.img.startsWith('data:image/png')?'image/png':'image/jpeg',.92)}}
-    render()};im.src=S.img;
+  if(!S.img){render();return}
+  const im=new Image();im.onload=()=>{S.iw=im.width;S.ih=im.height;render()};im.onerror=()=>render();im.src=S.img;
 }
 /* Pictures are real <img> tags placed in pixels. A CSS background makes html2canvas shrink the picture to the card's 1x size and then enlarge it, which blurs exports. */
 function mainImg(w,h){
@@ -207,9 +207,9 @@ function cell(k,x,y,w,h){
   return`<div style="${pos}"><img alt="" src="${urlq(b.src)}" style="position:absolute;display:block;max-width:none;left:${((w-dw)/2).toFixed(2)}px;top:${((h-dh)/2).toFixed(2)}px;width:${dw.toFixed(2)}px;height:${dh.toFixed(2)}px"></div>`;
 }
 function mosaic(w,h){
-  const R=ROWS[S.bgN]||ROWS[4];let k=0,out='';
-  R.forEach((cols,ri)=>{const y0=Math.round(ri*h/R.length),y1=Math.round((ri+1)*h/R.length);
-    for(let c=0;c<cols;c++,k++){const x0=Math.round(c*w/cols),x1=Math.round((c+1)*w/cols);out+=cell(k,x0,y0,x1-x0,y1-y0)}});
+  const C=COLS[S.bgN]||COLS[4];let k=0,out='';
+  C.forEach((rows,ci)=>{const x0=Math.round(ci*w/C.length),x1=Math.round((ci+1)*w/C.length);
+    for(let r=0;r<rows;r++,k++){const y0=Math.round(r*h/rows),y1=Math.round((r+1)*h/rows);out+=cell(k,x0,y0,x1-x0,y1-y0)}});
   return out;
 }
 function ban(b0,left){
@@ -222,7 +222,7 @@ function ban(b0,left){
 }
 function banners(){
   const z={};S.banners.forEach(b=>(z[b.p]=z[b.p]||[]).push(b));
-  const lift=S.showTitle&&S.title?(S.sub?72:56):12,top=12;
+  const nb=nameOver(),nh=nb?(+S.nsz||34)+(S.legend?24:6)+10:0,lift=nb==='bottom'?14+nh:12,top=nb==='top'?14+nh:12;
   const at={tl:`top:${top}px;left:0;align-items:flex-start`,tr:`top:${top}px;right:0;align-items:flex-end`,ml:`top:34%;left:0;align-items:flex-start`,mr:`top:34%;right:0;align-items:flex-end`,bl:`bottom:${lift}px;left:0;align-items:flex-start`,br:`bottom:${lift}px;right:0;align-items:flex-end`};
   return Object.keys(z).filter(k=>at[k]).map(k=>`<div style="position:absolute;${at[k]};display:flex;flex-direction:column;gap:2px;max-width:90%">${z[k].map(b=>ban(b,k[1]==='l')).join('')}</div>`).join('');
 }
@@ -235,8 +235,8 @@ function coverArea(p){
   const cT=S.bcT,cB=S.bcB;
   const gT=bT>0?`<div style="position:absolute;left:0;top:0;width:${W}px;height:${bT+bl}px;background-image:linear-gradient(to bottom,${cT} 0,${cT} ${bT}px,${al(cT,'00')} ${bT+bl}px)"></div>`:'';
   const gB=bB>0?`<div style="position:absolute;left:0;bottom:0;width:${W}px;height:${bB+bl}px;background-image:linear-gradient(to top,${cB} 0,${cB} ${bB}px,${al(cB,'00')} ${bB+bl}px)"></div>`:'';
-  const shade=S.showTitle&&S.title&&!bB?`<div style="position:absolute;left:0;right:0;bottom:0;height:${Math.round(ah*.4)}px;background-image:linear-gradient(transparent,${al(p.dk,'E6')})"></div>`:'';
-  const t=S.showTitle&&S.title?`<div style="position:absolute;left:18px;right:18px;bottom:14px"><div style="${nameCss(38,'#fff',p)}">${esc(S.title)}</div>${S.sub?`<div style="${tagCss(p)}">${esc(S.sub)}</div>`:''}</div>`:'';
+  const shade=nameOver()==='bottom'&&!bB?`<div style="position:absolute;left:0;right:0;bottom:0;height:${Math.round(ah*.4)}px;background-image:linear-gradient(transparent,${al(p.dk,'E6')})"></div>`:'';
+  const no=nameOver(),t=no?`<div style="position:absolute;left:18px;right:18px;${no==='top'?'top:14px':'bottom:14px'}">${nameBlock(p,true)}</div>`:'';
   const logo=S.logo?`<img alt="" src="${urlq(S.logo)}" style="position:absolute;display:block;left:${S.lx}%;top:${S.ly}%;transform:translate(-${S.lx}%,-${S.ly}%);width:${Math.round(W*S.lz/100)}px;height:auto">`:'';
   return`<div id="cov" style="position:relative;flex:0 0 auto;width:${W}px;height:${H}px;overflow:hidden;background:${S.bgOn?S.bgc:p.dk}">${art}${gT}${gB}${shade}${logo}${t}${banners()}</div>`;
 }
@@ -256,22 +256,29 @@ ${S.qtitle?`<div style="${tex(p.dk,125)}display:inline-block;color:${p.lt};font-
 <p style="margin:6px 0 0;padding-left:10px;border-left:3px solid ${p.st};font:italic 600 14px/1.45 ${FB};color:${p.ink};text-shadow:0 0 3px ${p.paper},0 0 6px ${p.paper},1px 1px 0 ${p.paper},-1px -1px 0 ${p.paper};white-space:pre-line">${esc(S.quote)}</p>
 ${S.attrib?`<div style="margin-top:5px;font-family:${FM};font-size:9.5px;letter-spacing:2px;color:${p.ink};text-shadow:0 0 3px ${p.paper},1px 1px 0 ${p.paper}">${esc(S.attrib)}</div>`:''}</div>`;
 }
+const hasHead=()=>!!(S.name||S.legend||S.symbol);
+const nameOver=()=>S.modTrade&&hasHead()&&S.npos!=='field'?S.npos:'';
+function nameBlock(p,over){
+  const sz=+S.nsz||34,lead=Math.max(1,Math.round(sz/22));
+  return`<div style="display:flex;justify-content:space-between;align-items:${over?'flex-end':'center'};gap:8px;${over?'':'margin-bottom:7px'}"><div style="min-width:0">${S.name?`<div style="${nameCss(sz,'#fff',p)}letter-spacing:-${lead}px;">${esc(S.name)}</div>`:''}${S.legend?`<div style="${tagCss(p)}${over?'':'margin:2px 0 0 4px;'}font-size:10px;letter-spacing:2px;padding:1px 10px;">${esc(S.legend)}</div>`:''}</div>
+${S.symbol?`<div style="${tex(p.dk,125)}flex:0 0 auto;min-width:36px;padding:3px 7px;border:2px solid ${p.st};border-radius:8px;transform:skewX(-8deg);box-shadow:2px 2px 0 ${p.red};text-align:center;font-family:${FT};font-style:italic;font-weight:900;font-size:${Math.max(14,Math.round(sz*.5))}px;color:${p.lt}">${esc(S.symbol)}</div>`:''}</div>`;
+}
 function tradeBlock(p){
-  const sh=`text-shadow:0 0 3px ${p.dk},1px 1px 0 ${p.dk};`;
+  const sh=`text-shadow:0 0 3px ${p.dk},1px 1px 0 ${p.dk};`,seam=`border-top:1px dashed ${p.seam};`;
   const stats=S.stats.map(s=>`<div style="display:flex;align-items:center;gap:5px"><div style="flex:0 0 50px;font-family:${FH};font-style:italic;font-size:11px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;overflow:hidden;color:${p.lt};${sh}">${esc(s.n)}</div><div style="display:flex;gap:2px;flex:1">${Array.from({length:8},(_,i)=>`<div style="flex:1;height:6px;border-radius:1px;background:${i<s.v?p.st:'rgba(255,255,255,.14)'}"></div>`).join('')}</div><div style="width:9px;text-align:right;font:600 10.5px ${FB};color:${p.lt}">${s.v}</div></div>`).join('');
-  const head=S.name||S.legend||S.symbol?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px"><div style="min-width:0"><div style="${nameCss(26,'#fff',p)}letter-spacing:-1px;">${esc(S.name)}</div>${S.legend?`<div style="${tagCss(p)}margin:2px 0 0 4px;font-size:10px;letter-spacing:2px;padding:1px 10px;">${esc(S.legend)}</div>`:''}</div>
-${S.symbol?`<div style="${tex(p.dk,125)}flex:0 0 auto;min-width:36px;padding:3px 7px;border:2px solid ${p.st};border-radius:8px;transform:skewX(-8deg);box-shadow:2px 2px 0 ${p.red};text-align:center;font-family:${FT};font-style:italic;font-weight:900;font-size:16px;color:${p.lt}">${esc(S.symbol)}</div>`:''}</div>`:'';
+  const head=S.npos==='field'&&hasHead()?nameBlock(p,false):'';
+  if(!head&&!stats&&!S.abil&&!S.flavor)return'';
   return`<div id="tfoot" style="${tex(p.dk,110)}position:relative;flex:0 0 auto;padding:${10+dvPad()}px 14px 9px">${head}
 ${stats?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 14px">${stats}</div>`:''}
-${S.abil?`<p style="margin:${stats?6:0}px 0 0;font:600 12px/1.35 ${FB};color:${p.lt};${sh}white-space:pre-line">${esc(S.abil)}</p>`:''}
-${S.flavor?`<p style="margin:6px 0 0;padding-top:5px;border-top:1px dashed ${p.seam};font:italic 10.5px/1.3 ${FM};color:${p.lt};${sh}text-align:center">${esc(S.flavor)}</p>`:''}</div>`;
+${S.abil?`<p style="margin:${head||stats?6:0}px 0 0;${head||stats?'padding-top:5px;'+seam:''}font:600 12px/1.35 ${FB};color:${p.lt};${sh}white-space:pre-line">${esc(S.abil)}</p>`:''}
+${S.flavor?`<p style="margin:6px 0 0;padding-top:5px;${seam}font:italic 10.5px/1.3 ${FM};color:${p.lt};${sh}text-align:center">${esc(S.flavor)}</p>`:''}</div>`;
 }
 function render(){
   const p=pal(),parts=[coverArea(p)];
   if(S.modQuote)parts.push(divider(p)+quoteBlock(p));
-  if(S.modTrade)parts.push(divider(p)+tradeBlock(p));
-  const grain=S.grain?`<div style="position:absolute;top:0;left:0;right:0;bottom:0;opacity:.10;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>`:'';
-  const live=(S.prism?`<div class="live" id="prismL" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(255,80,160,.35) 36%,rgba(80,220,255,.35) 46%,rgba(255,230,90,.3) 56%,transparent 72%);background-size:250% 250%;background-position:var(--hx,30%) var(--hy,30%);mix-blend-mode:color-dodge;opacity:.55"></div>`:'')+(S.scan?`<div class="live" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 4px)"></div>`:'');
+  const tb=S.modTrade?tradeBlock(p):'';if(tb)parts.push(divider(p)+tb);
+  const grain=S.grain?`<div style="position:absolute;top:0;left:0;right:0;bottom:0;opacity:${(.2*(S.grs==null?50:S.grs)/100).toFixed(3)};background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>`:'';
+  const live=(S.prism?`<div class="live" id="prismL" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(255,80,160,.35) 36%,rgba(80,220,255,.35) 46%,rgba(255,230,90,.3) 56%,transparent 72%);background-size:250% 250%;background-position:var(--hx,30%) var(--hy,30%);mix-blend-mode:color-dodge;opacity:${Math.min(1,.55*(S.prs==null?50:S.prs)/50).toFixed(3)}"></div>`:'')+(S.scan?`<div class="live" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,${(.16*(S.scs==null?50:S.scs)/50).toFixed(3)}) 0,rgba(0,0,0,${(.16*(S.scs==null?50:S.scs)/50).toFixed(3)}) 1px,transparent 1px,transparent 4px)"></div>`:'');
   $('#mount').innerHTML=`<div id="card" style="position:relative;width:${W}px;border-radius:${S.radius}px;overflow:hidden;background:${p.dk};display:flex;flex-direction:column">${parts.join('')}${grain}${live}</div>`;
   $('#lctl').hidden=!S.logo;$('#lclear').disabled=!S.logo;$('#mrem').disabled=!S.img;
   $('#dim').textContent='Card '+W+' × '+$('#card').offsetHeight+' px';
@@ -289,7 +296,7 @@ document.querySelectorAll('.tip').forEach(t=>{t.title=t.dataset.tip;t.tabIndex=0
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
   if(d.k){S[d.k]=t.type==='checkbox'?t.checked:(t.type==='range'?+t.value:t.value);
-    if(d.k==='filter')bake();else render();if(d.k==='bgN')lists();markDirty();return}
+    render();if(d.k==='bgN')lists();markDirty();return}
   if(d.sn!==undefined)S.stats[d.sn].n=t.value;
   if(d.sv!==undefined)S.stats[d.sv].v=Math.max(1,Math.min(8,+t.value||1));
   if(d.bt!==undefined)S.banners[d.bt].t=t.value;
@@ -351,29 +358,27 @@ function loadLogo(f){
 $('#lfile').onchange=e=>{loadLogo(e.target.files[0]);e.target.value=''};
 const tl=$('#tl');
 st.addEventListener('pointermove',e=>{
-  if(!S.tilt||e.pointerType==='touch'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  tl.style.transform=`rotateY(${(x-.5)*14}deg) rotateX(${(.5-y)*14}deg)`;
-  const c=$('#card');if(c){c.style.setProperty('--hx',x*100+'%');c.style.setProperty('--hy',y*100+'%')}});
-st.addEventListener('pointerleave',()=>tl.style.transform='');
-
+  const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,c=$('#card');
+  if(c){c.style.setProperty('--hx',x*100+'%');c.style.setProperty('--hy',y*100+'%')}});
+/* the three menus behave as an accordion: opening one closes the others */
+document.querySelectorAll('details.top').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('details.top').forEach(o=>{if(o!==d)o.open=false})}));
 /* ---------- animated effects drawn on a captured picture of the card ---------- */
 const rnd=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function fxFrame(base,k,n,o){
   const w=base.width,h=base.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),t=k/n,R=rnd(k*977+13),sc=w/W;
   g.drawImage(base,0,0);
-  if(S.glitch&&(o.hit??(k%4===1||k%7===3))){
-    for(let i=0,m=3+Math.floor(R()*4);i<m;i++){const y=R()*h,sh=h*(.015+R()*.07),off=(R()-.5)*w*.14;g.drawImage(base,0,y,w,sh,off,y,w,sh)}
+  if(S.glitch&&(o.hit??(k%4===1||k%7===3))){const gf=(S.gls==null?50:S.gls)/50;
+    for(let i=0,m=Math.max(1,Math.round((3+Math.floor(R()*4))*gf));i<m;i++){const y=R()*h,sh=h*(.015+R()*.07),off=(R()-.5)*w*.14*gf;g.drawImage(base,0,y,w,sh,off,y,w,sh)}
     const d=g.getImageData(0,0,w,h),a=d.data,r=g.createImageData(w,h),q=g.createImageData(w,h),ra=r.data,qa=q.data;
     for(let i=0;i<a.length;i+=4){ra[i]=a[i];ra[i+3]=a[i+3];qa[i+1]=a[i+1];qa[i+2]=a[i+2];qa[i+3]=a[i+3]}
     const rc=document.createElement('canvas'),qc=document.createElement('canvas');rc.width=qc.width=w;rc.height=qc.height=h;rc.getContext('2d').putImageData(r,0,0);qc.getContext('2d').putImageData(q,0,0);
-    const sx=w*.014;g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter';g.drawImage(rc,-sx,0);g.drawImage(qc,sx,0);g.globalCompositeOperation='source-over';
+    const sx=w*.014*gf;g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter';g.drawImage(rc,-sx,0);g.drawImage(qc,sx,0);g.globalCompositeOperation='source-over';
   }
   if(S.prism){const x=(o.px??t)*2.4-.7,gr=g.createLinearGradient(w*(x-.35),0,w*(x+.35),h*.6);
     [[0,'rgba(255,80,160,0)'],[.25,'rgba(255,80,160,.55)'],[.5,'rgba(80,220,255,.55)'],[.75,'rgba(255,230,90,.45)'],[1,'rgba(255,230,90,0)']].forEach(s=>gr.addColorStop(s[0],s[1]));
-    g.globalCompositeOperation='color-dodge';g.globalAlpha=.32;g.fillStyle=gr;g.fillRect(0,0,w,h);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
-  if(S.scan){g.fillStyle='rgba(0,0,0,.2)';const step=4*sc,off=(t*step*4)%step;for(let y=off;y<h;y+=step)g.fillRect(0,y,w,Math.max(1,sc));
-    const by=((t*1.3)%1)*h,bg=g.createLinearGradient(0,by-40*sc,0,by+40*sc);bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(.5,'rgba(255,255,255,.10)');bg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=bg;g.fillRect(0,by-40*sc,w,80*sc)}
+    g.globalCompositeOperation='color-dodge';g.globalAlpha=Math.min(1,.32*(S.prs==null?50:S.prs)/50);g.fillStyle=gr;g.fillRect(0,0,w,h);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+  if(S.scan){const sf=(S.scs==null?50:S.scs)/50;g.fillStyle='rgba(0,0,0,'+(.2*sf).toFixed(3)+')';const step=4*sc,off=(t*step*4)%step;for(let y=off;y<h;y+=step)g.fillRect(0,y,w,Math.max(1,sc));
+    const by=((t*1.3)%1)*h,bg=g.createLinearGradient(0,by-40*sc,0,by+40*sc);bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(.5,'rgba(255,255,255,'+(.10*sf).toFixed(3)+')');bg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=bg;g.fillRect(0,by-40*sc,w,80*sc)}
   g.globalCompositeOperation='destination-in';g.drawImage(base,0,0);g.globalCompositeOperation='source-over';
   return c;
 }
@@ -496,7 +501,7 @@ async function hydrate(s){
   s.img=s.noImg?'':SAMPLE;s.logo='';BGI=[];
   if(s.imgRef){try{s.img=await fetchImg(s.imgRef,'image/jpeg')}catch(e){toast('Picture missing in Dropbox: '+s.imgRef,6000);s.imgRef=''}}
   if(s.logoRef){try{s.logo=await fetchImg(s.logoRef,'image/png')}catch(e){toast('Logo missing in Dropbox: '+s.logoRef,6000);s.logoRef=''}}
-  if(!Array.isArray(s.bgs))s.bgs=[];while(s.bgs.length<9)s.bgs.push({u:'',ref:''});
+  s.noImg=!s.img;if(!Array.isArray(s.bgs))s.bgs=[];while(s.bgs.length<9)s.bgs.push({u:'',ref:''});
   await Promise.all(s.bgs.slice(0,9).map(async(sl,i)=>{
     try{
       if(sl.ref){const src=await fetchImg(sl.ref,'image/jpeg');BGI[i]={src,...await imgDims(src)}}
